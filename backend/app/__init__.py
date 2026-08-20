@@ -1,0 +1,1 @@
+# Kaigo application package

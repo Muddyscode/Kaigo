@@ -1,0 +1,19 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  background: #0b1220;
+  color: #e8e4d9;
+}
+
+.leaflet-container {
+  background: #141c2e;
+  font-family: inherit;
+}

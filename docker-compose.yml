@@ -1,0 +1,47 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: kaigo
+      POSTGRES_PASSWORD: kaigo
+      POSTGRES_DB: kaigo
+    ports:
+      - "5432:5432"
+    volumes:
+      - kaigo_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kaigo -d kaigo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    environment:
+      DATABASE_URL: postgresql+asyncpg://kaigo:kaigo@db:5432/kaigo
+      SECRET_KEY: ${SECRET_KEY:-dev-compose-secret-change-me}
+      APP_PUBLIC_URL: http://localhost:8000
+      FRONTEND_ORIGIN: http://localhost:5173
+      DEMO_PAYMENTS: "true"
+      SEED_PASSWORD: ${SEED_PASSWORD:-KaigoDev1!}
+      PETROL_PRICE_KOBO: "86700"
+      DIESEL_PRICE_KOBO: "111500"
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "5173:80"
+    depends_on:
+      - api
+
+volumes:
+  kaigo_pg:
