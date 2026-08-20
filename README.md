@@ -1,2 +1,2 @@
-# GasGo
+# KaiGo
 Stay on GO!
