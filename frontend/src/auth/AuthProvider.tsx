@@ -1,76 +1,80 @@
-import { createContext, useContext, useEffect, useMemo, useState } from "react";
-import { api, type Role, type User } from "../api/client";
+import { useQueryClient } from "@tanstack/react-query";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { ApiError, api, session, type Role, type User } from "../api/client";
 
-type AuthState = {
+type Auth = {
   user: User | null;
   loading: boolean;
+  /** True after the server ended a login, so the sign-in page can say why it is showing. */
+  expired: boolean;
   login: (email: string, password: string) => Promise<User>;
   logout: () => void;
   refresh: () => Promise<void>;
 };
 
-const Ctx = createContext<AuthState | null>(null);
+const Context = createContext<Auth | null>(null);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const queries = useQueryClient();
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const [expired, setExpired] = useState(false);
 
-  async function refresh() {
-    const t = localStorage.getItem("kaigo_token");
-    if (!t) {
-      setUser(null);
+  const logout = useCallback(() => {
+    session.clear();
+    setUser(null);
+    setExpired(false);
+    queries.clear(); // the next person on this phone must not see these orders
+  }, [queries]);
+
+  const refresh = useCallback(async () => {
+    setUser(await api<User>("/users/me"));
+  }, []);
+
+  useEffect(() => {
+    session.onExpired = () => {
+      logout();
+      setExpired(true);
+    };
+    if (!session.token()) {
       setLoading(false);
       return;
     }
-    try {
-      const me = await api<User>("/api/v1/auth/me");
+    refresh()
+      // Being offline is no reason to sign someone out; a 401 already has.
+      .catch((error) => error instanceof ApiError && error.status === 0 && console.warn(error.message))
+      .finally(() => setLoading(false));
+  }, [logout, refresh]);
+
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const { access_token } = await api<{ access_token: string }>("/auth/login", "POST", {
+        email,
+        password,
+      });
+      queries.clear();
+      session.save(access_token);
+      const me = await api<User>("/users/me");
+      setExpired(false);
       setUser(me);
-    } catch {
-      localStorage.removeItem("kaigo_token");
-      setUser(null);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    void refresh();
-  }, []);
-
-  const value = useMemo<AuthState>(
-    () => ({
-      user,
-      loading,
-      async login(email, password) {
-        const body = await api<{ access_token: string; role: Role; user_id: number }>(
-          "/api/v1/auth/login",
-          { method: "POST", body: JSON.stringify({ email, password }) },
-        );
-        localStorage.setItem("kaigo_token", body.access_token);
-        const me = await api<User>("/api/v1/auth/me");
-        setUser(me);
-        return me;
-      },
-      logout() {
-        localStorage.removeItem("kaigo_token");
-        setUser(null);
-      },
-      refresh,
-    }),
-    [user, loading],
+      return me;
+    },
+    [queries],
   );
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  const value = useMemo(
+    () => ({ user, loading, expired, login, logout, refresh }),
+    [user, loading, expired, login, logout, refresh],
+  );
+  return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 
-export function useAuth() {
-  const ctx = useContext(Ctx);
-  if (!ctx) throw new Error("useAuth outside provider");
-  return ctx;
+export function useAuth(): Auth {
+  const auth = useContext(Context);
+  if (!auth) throw new Error("useAuth needs AuthProvider above it");
+  return auth;
 }
 
 export function homeFor(role: Role): string {
-  if (role === "ADMIN") return "/admin";
-  if (role === "DRIVER") return "/driver";
-  return "/app";
+  return { ADMIN: "/admin", DRIVER: "/driver", USER: "/app" }[role];
 }
