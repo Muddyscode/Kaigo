@@ -1,16 +1,21 @@
 import asyncio
+import contextlib
 import logging
+import time
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
-from slowapi.extension import _rate_limit_exceeded_handler
 
 from backend.app.api.v1.router import api_router
 from backend.app.core.config import settings
+from backend.app.core.errors import DomainError
 from backend.app.core.limiter import limiter
-from backend.app.db import Base, engine
+from backend.app.db import engine
+from backend.app.services import notifications
 from backend.app.workers.expiry import run_expiry_loop
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
@@ -19,51 +24,54 @@ logger = logging.getLogger("kaigo")
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    if settings.DATABASE_URL.startswith("sqlite") and not settings.TESTING:
-        async with engine.begin() as conn:
-            await conn.run_sync(Base.metadata.create_all)
     expiry_task = asyncio.create_task(run_expiry_loop())
-    logger.info("Kaigo API started")
-    try:
-        yield
-    finally:
-        expiry_task.cancel()
-        try:
-            await expiry_task
-        except asyncio.CancelledError:
-            pass
-        await engine.dispose()
-        logger.info("Kaigo API stopped")
+    logger.info("Kaigo API started (%s, demo mode %s)", settings.ENVIRONMENT, settings.DEMO_MODE)
+    yield
+    expiry_task.cancel()
+    with contextlib.suppress(asyncio.CancelledError):
+        await expiry_task
+    await notifications.drain()
+    await engine.dispose()
 
 
 app = FastAPI(
     title="Kaigo API",
-    description="On-demand fuel delivery. Kaizen + Go — stay on GO.",
-    version="1.0.0",
+    description="On-demand energy delivery: order, pay, track.",
+    version="2.0.0",
     lifespan=lifespan,
 )
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
+
+@app.exception_handler(DomainError)
+async def domain_error(request: Request, exc: DomainError) -> JSONResponse:
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.allowed_origins,
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "PATCH"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
 
 @app.middleware("http")
 async def log_requests(request: Request, call_next):
+    """The path only, never the query string. Runs in place of uvicorn's own access log."""
+    started = time.perf_counter()
     response = await call_next(request)
-    logger.info("%s %s -> %s", request.method, request.url.path, response.status_code)
+    elapsed_ms = (time.perf_counter() - started) * 1000
+    logger.info(
+        "%s %s %s %.0fms", request.method, request.url.path, response.status_code, elapsed_ms
+    )
     return response
 
 
 app.include_router(api_router)
 
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
 async def root():
     return {"message": "Welcome to Kaigo. Stay on GO.", "docs": "/docs"}

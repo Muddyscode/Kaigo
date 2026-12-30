@@ -1,31 +1,35 @@
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import BaseModel
+
+from backend.app.models import UserRole
+from backend.app.schemas.types import Email, Name, Password, Phone
 
 
 class RegisterRequest(BaseModel):
-    name: str = Field(..., min_length=2, max_length=100)
-    email: EmailStr
-    password: str = Field(..., min_length=8, max_length=100)
-    phone: str | None = Field(None, max_length=32)
-
-
-class LoginRequest(BaseModel):
-    email: EmailStr
-    password: str
+    name: Name
+    email: Email
+    password: Password
+    phone: Phone | None = None
 
 
 class RegisterResponse(BaseModel):
     id: int
     name: str
     email: str
-    role: str
+    role: UserRole
     is_verified: bool
+    # Only filled in demo mode, where there is no mailbox to open.
     verification_token: str | None = None
+
+
+class LoginRequest(BaseModel):
+    email: Email
+    password: str
 
 
 class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "bearer"
-    role: str
+    role: UserRole
     user_id: int
 
 
@@ -33,10 +37,14 @@ class MessageResponse(BaseModel):
     message: str
 
 
+class VerifyEmailRequest(BaseModel):
+    token: str
+
+
 class ForgotPasswordRequest(BaseModel):
-    email: EmailStr
+    email: Email
 
 
 class ResetPasswordRequest(BaseModel):
     token: str
-    new_password: str = Field(..., min_length=8, max_length=100)
+    new_password: Password

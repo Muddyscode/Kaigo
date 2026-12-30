@@ -1,83 +1,41 @@
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
-from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import selectinload
+from typing import Annotated
 
-from backend.app.api.v1.serializers import order_to_public
-from backend.app.core.deps import get_current_user
-from backend.app.db import get_db
-from backend.app.models import Order, User, UserRole
-from backend.app.schemas.order import OrderCreate, OrderPublic
-from backend.app.services.orders import assert_order_visible, cancel_pending, create_order, load_order
+from fastapi import APIRouter, Query
+
+from backend.app.api.v1.serializers import order_to_detail, order_to_public
+from backend.app.core.deps import CurrentUser, CustomerUser, DbSession
+from backend.app.models import Order
+from backend.app.schemas.order import OrderCreate, OrderDetail, OrderPublic
+from backend.app.services import orders
 
 router = APIRouter(prefix="/orders", tags=["orders"])
 
 
-@router.post("", response_model=OrderPublic, status_code=201)
-async def place_order(
-    payload: OrderCreate,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-):
-    if current_user.role != UserRole.USER:
-        raise HTTPException(status_code=403, detail="Only customers can place orders")
-    order = await create_order(
-        db,
-        current_user,
-        fuel_type=payload.fuel_type,
-        quantity_liters=payload.quantity_liters,
-        delivery_address=payload.delivery_address,
-        scheduled_time=payload.scheduled_time,
-    )
-    return order_to_public(order)
+@router.post("", response_model=OrderDetail, status_code=201)
+async def place_order(payload: OrderCreate, customer: CustomerUser, db: DbSession):
+    order = await orders.create_order(db, customer, **payload.model_dump())
+    return order_to_detail(order, customer)
 
 
 @router.get("", response_model=list[OrderPublic])
 async def list_my_orders(
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
+    customer: CustomerUser,
+    db: DbSession,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    before_id: int | None = None,
 ):
-    stmt = (
-        select(Order)
-        .options(selectinload(Order.customer), selectinload(Order.driver), selectinload(Order.locations))
-        .where(Order.user_id == current_user.id)
-        .order_by(Order.id.desc())
+    mine = await orders.list_orders(
+        db, Order.user_id == customer.id, limit=limit, before_id=before_id
     )
-    if current_user.role == UserRole.DRIVER:
-        stmt = (
-            select(Order)
-            .options(selectinload(Order.customer), selectinload(Order.driver), selectinload(Order.locations))
-            .where(Order.driver_id == current_user.id)
-            .order_by(Order.id.desc())
-        )
-    elif current_user.role == UserRole.ADMIN:
-        stmt = (
-            select(Order)
-            .options(selectinload(Order.customer), selectinload(Order.driver), selectinload(Order.locations))
-            .order_by(Order.id.desc())
-        )
-    orders = (await db.execute(stmt)).scalars().all()
-    return [order_to_public(o) for o in orders]
+    return [order_to_public(order, customer) for order in mine]
 
 
-@router.get("/{order_id}", response_model=OrderPublic)
-async def get_order(
-    order_id: int,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-):
-    order = await load_order(db, order_id)
-    if order is None:
-        raise HTTPException(status_code=404, detail="Order not found")
-    assert_order_visible(order, current_user)
-    return order_to_public(order)
+@router.get("/{order_id}", response_model=OrderDetail)
+async def get_order(order_id: int, user: CurrentUser, db: DbSession):
+    """For the customer who placed it, the driver on the job, and admins."""
+    return order_to_detail(await orders.get_visible_order(db, user, order_id), user)
 
 
-@router.post("/{order_id}/cancel", response_model=OrderPublic)
-async def cancel_order(
-    order_id: int,
-    current_user: User = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
-):
-    order = await cancel_pending(db, current_user, order_id)
-    return order_to_public(order)
+@router.post("/{order_id}/cancel", response_model=OrderDetail)
+async def cancel_order(order_id: int, customer: CustomerUser, db: DbSession):
+    return order_to_detail(await orders.cancel_order(db, customer, order_id), customer)

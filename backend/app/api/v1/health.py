@@ -1,8 +1,10 @@
 from fastapi import APIRouter
 from fastapi.responses import JSONResponse
-from sqlalchemy import text
+from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 
-from backend.app.db import engine
+from backend.app.core.deps import DbSession
+from backend.app.models import Order
 
 router = APIRouter(tags=["health"])
 
@@ -13,10 +15,10 @@ async def health():
 
 
 @router.get("/health/ready")
-async def ready():
+async def ready(db: DbSession):
+    """Reads a real table, so a database that was never migrated is not called ready."""
     try:
-        async with engine.connect() as conn:
-            await conn.execute(text("SELECT 1"))
-        return {"status": "ready"}
-    except Exception:
+        await db.execute(select(Order).limit(1))
+    except (SQLAlchemyError, OSError):
         return JSONResponse(status_code=503, content={"status": "not_ready"})
+    return {"status": "ready"}
