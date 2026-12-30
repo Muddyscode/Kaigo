@@ -16,11 +16,11 @@ def serve_web_app(app: FastAPI, folder: str) -> None:
 
     @app.api_route("/{path:path}", methods=["GET", "HEAD"], include_in_schema=False)
     async def web_app(path: str) -> FileResponse:
-        if path.startswith("api/"):
-            raise HTTPException(status_code=404, detail="Not found")
         file = (root / path).resolve()
         if file.is_relative_to(root) and file.is_file():
             headers = FOREVER if path.startswith("assets/") else ALWAYS_CHECK
             return FileResponse(file, headers=headers)
+        if path.startswith(("api/", "assets/")):
+            raise HTTPException(status_code=404, detail="Not found")
         # Not a file, so an address inside the app, like /app/orders/7. The app reads it.
         return FileResponse(root / "index.html", headers=ALWAYS_CHECK)

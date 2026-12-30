@@ -43,9 +43,11 @@ export default function App() {
       <Route path="/forgot" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
 
+      <Route element={<Shell />}>
+        <Route path="/order" element={<NewOrder />} />
+      </Route>
       <Route element={<Only role="USER" />}>
         <Route path="/app" element={<CustomerHome />} />
-        <Route path="/app/new" element={<NewOrder />} />
         <Route path="/app/orders/:id" element={<OrderPage />} />
         <Route path="/app/profile" element={<Profile />} />
       </Route>

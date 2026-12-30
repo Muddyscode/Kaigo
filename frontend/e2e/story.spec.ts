@@ -4,7 +4,16 @@ const PHONE = { width: 390, height: 844 };
 const LAPTOP = { width: 1280, height: 800 };
 
 async function shot(page: Page, name: string) {
-  await page.evaluate(() => document.fonts.ready);
+  // Pictures further down only load once they come near the screen.
+  await page.evaluate(async () => {
+    await document.fonts.ready;
+    for (let y = 0; y < document.body.scrollHeight; y += innerHeight / 2) {
+      scrollTo(0, y);
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    }
+    await Promise.all([...document.images].map((image) => image.decode()));
+    scrollTo(0, 0);
+  });
   await page.waitForTimeout(900); // let the entrance animations finish
   const tooWide = await page.evaluate(() => document.body.scrollWidth - innerWidth);
   expect(tooWide, `${name} scrolls sideways`).toBeLessThanOrEqual(0);
@@ -28,19 +37,26 @@ async function open(browser: Browser, who: string, viewport = LAPTOP): Promise<P
   return page;
 }
 
+/** The bar on top: one window, every side of the story. */
+async function become(page: Page, who: string) {
+  const button = page.getByRole("button", { name: who, exact: true });
+  await button.click();
+  await expect(button).toHaveAttribute("aria-pressed", "true");
+}
+
 test("an order from first press to delivered", async ({ browser, page: visitor }) => {
   await visitor.setViewportSize(LAPTOP);
   await visitor.goto("/");
-  await expect(visitor.getByText("₦867")).toBeVisible();
+  await expect(visitor.getByText("₦1,500")).toBeVisible();
   await shot(visitor, "landing-laptop");
   await visitor.setViewportSize(PHONE);
   await shot(visitor, "landing-phone");
 
   const customer = await open(browser, "Customer", PHONE);
-  await customer.getByRole("link", { name: "Order fuel" }).click();
+  await customer.getByRole("link", { name: "Order now" }).first().click();
   await customer.getByText("Diesel", { exact: true }).click();
   await customer.getByRole("button", { name: "50 L" }).click();
-  await customer.getByLabel("Where to").fill("12 Admiralty Way, Lekki Phase 1, beside the bank");
+  await customer.getByRole("button", { name: "Use an example address" }).click();
   await expect(customer.getByText("₦55,750")).toBeVisible();
   await shot(customer, "order-phone");
   await customer.setViewportSize(LAPTOP);
@@ -60,6 +76,8 @@ test("an order from first press to delivered", async ({ browser, page: visitor }
   await admin.getByRole("link", { name: "Orders" }).click();
   await admin.getByLabel(`Driver for order ${id}`).selectOption({ label: "Kaigo Driver" });
   await expect(admin.getByRole("button", { name: "Take back" }).first()).toBeVisible();
+  await expect(customer.getByText("Kaigo Driver is coming")).toBeVisible();
+  await shot(customer, "driver-found-phone");
   await shot(admin, "orders-laptop");
   await admin.getByRole("link", { name: "People" }).click();
   await expect(admin.getByText("driver2@example.com")).toBeVisible();
@@ -69,6 +87,7 @@ test("an order from first press to delivered", async ({ browser, page: visitor }
   await shot(admin, "stock-laptop");
 
   const driver = await open(browser, "Driver", PHONE);
+  await expect(driver.getByRole("heading", { name: "Your jobs" })).toBeVisible();
   await driver.getByRole("link", { name: new RegExp(`#${id}`) }).click();
   await expect(driver.getByRole("link", { name: /Call Kaigo Customer/ })).toBeVisible();
   await driver.getByRole("button", { name: "Start delivery" }).click();
@@ -84,26 +103,87 @@ test("an order from first press to delivered", async ({ browser, page: visitor }
   await shot(customer, "tracking-phone");
 
   await driver.getByRole("button", { name: "Delivered" }).click();
-  await expect(customer.getByText("Delivered").first()).toBeVisible();
+  await expect(customer.getByText("Power's back")).toBeVisible();
   await expect(customer.getByAltText("Driver")).toHaveCount(0);
   await shot(customer, "delivered-phone");
 });
 
-test("a new customer registers, cancels an order, and leaves nothing behind", async ({ page }) => {
+test("two drivers fail, so the customer is refunded, all in one window", async ({ page }) => {
   await page.setViewportSize(PHONE);
-  await page.goto("/register");
+  await page.goto("/order?fuel=GAS_LPG");
+  await expect(page.getByRole("button", { name: "12.5 kg" })).toHaveAttribute("aria-pressed", "true");
+  await shot(page, "order-gas-phone");
+  await page.getByRole("button", { name: "Use an example address" }).click();
+  await page.getByRole("button", { name: "Next" }).click();
+  await shot(page, "who-phone");
+  await page.getByRole("button", { name: "Use the demo customer" }).click();
+  await page.getByRole("button", { name: "Simulate payment" }).click();
+  await expect(page.getByText("Finding a driver").first()).toBeVisible();
+  const order = page.url();
+  const id = order.split("/").at(-1);
+
+  await become(page, "Admin");
+  await page.getByRole("link", { name: "Orders" }).click();
+  await page.getByLabel(`Driver for order ${id}`).selectOption({ label: "Kaigo Driver" });
+  await expect(page.getByRole("button", { name: "Take back" }).first()).toBeVisible();
+
+  await become(page, "Driver");
+  await page.getByRole("link", { name: new RegExp(`#${id} `) }).click();
+  await page.getByRole("button", { name: "Start delivery" }).click();
+  await page.getByRole("button", { name: "I can't deliver this" }).click();
+  await shot(page, "cannot-deliver-phone");
+  await page.getByRole("button", { name: "Nobody was there" }).click();
+  await expect(page.getByRole("heading", { name: "Your jobs" })).toBeVisible();
+
+  await become(page, "Customer");
+  await page.goto(order);
+  await expect(page.getByText("Second Driver is bringing it now")).toBeVisible();
+  await shot(page, "second-driver-phone");
+
+  await become(page, "Driver 2");
+  await page.getByRole("link", { name: new RegExp(`#${id} `) }).click();
+  await page.getByRole("button", { name: "Start delivery" }).click();
+  await page.getByRole("button", { name: "I can't deliver this" }).click();
+  await page.getByRole("button", { name: "It was not safe to deliver" }).click();
+  await expect(page.getByText("No open jobs")).toBeVisible();
+  await shot(page, "no-jobs-phone");
+
+  await become(page, "Customer");
+  await page.goto(order);
+  await expect(page.getByText("₦18,750 is back with you")).toBeVisible();
+  await expect(page.getByText("Could not be delivered")).toBeVisible();
+  await shot(page, "refunded-phone");
+});
+
+test("a new customer orders before saying who they are, then cancels", async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await page.goto("/");
+  await page.getByRole("link", { name: "Order now" }).first().click();
+  await page.getByLabel("Where to").fill("3 Allen Avenue, Ikeja, opposite the market");
+  await page.getByRole("button", { name: "Pick a time" }).click();
+  await expect(page.getByLabel("Day and time")).toBeVisible();
+  await page.getByRole("button", { name: "Next" }).click();
+
+  // Leaving to sign in keeps the order.
+  await page.getByRole("link", { name: "Sign in" }).first().click();
+  await page.waitForTimeout(700);
+  await shot(page, "sign-in-phone");
+  await page.setViewportSize(LAPTOP);
+  await shot(page, "sign-in-laptop");
+  await page.setViewportSize(PHONE);
+  await page.goto("/order");
+  await expect(page.getByLabel("Where to")).toHaveValue("3 Allen Avenue, Ikeja, opposite the market");
+  await page.getByRole("button", { name: "Next" }).click();
+
   await page.getByLabel("Name").fill("Ngozi Test");
   await page.getByLabel("Email").fill(`ngozi${Date.now()}@example.com`);
   await page.getByLabel("Phone").fill("+234 800 555 0000");
   await page.getByLabel("Password").fill("password");
-  await page.getByRole("button", { name: "Register" }).click();
-  await expect(page.getByRole("alert")).toContainText("special character");
-  await shot(page, "register-phone");
-  await page.getByLabel("Password").fill("Correct-Horse-9");
-  await page.getByRole("button", { name: "Register" }).click();
-
-  await page.getByLabel("Where to").fill("3 Allen Avenue, Ikeja, opposite the market");
   await page.getByRole("button", { name: "Place order" }).click();
+  await expect(page.getByRole("alert")).toContainText("special character");
+  await page.getByLabel("Password").fill("Correct-Horse-9");
+  await page.getByRole("button", { name: "Place order" }).click();
+
   await page.getByRole("button", { name: "Cancel order" }).click();
   await expect(page.getByText("Cancelled by the customer")).toBeVisible();
 

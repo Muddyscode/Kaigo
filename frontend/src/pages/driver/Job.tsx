@@ -4,9 +4,9 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../../api/client";
 import { useConfig, useOrder } from "../../api/queries";
 import { useOrderUpdates } from "../../api/useOrderUpdates";
-import { JerryCan } from "../../components/brand";
+import { FuelPicture } from "../../components/brand";
 import { Button, Card, Icon, Problem, StatusBadge, Waiting, buttonLook } from "../../components/ui";
-import { FUEL, liters, when } from "../../lib/format";
+import { FUEL, amount, deliverBy } from "../../lib/format";
 import { useShareLocation } from "./useShareLocation";
 
 export function Job() {
@@ -38,14 +38,14 @@ export function Job() {
 
       <Card className="space-y-5">
         <div className="flex items-center gap-4">
-          <JerryCan fuel={data.fuel_type} className="h-20 w-auto" />
+          <FuelPicture fuel={data.fuel_type} className="h-24 w-auto" />
           <p className="text-2xl font-semibold tracking-tight">
-            {liters(data.quantity)}
+            {amount(data.quantity, data.unit)}
             <span className="block text-base font-normal text-muted">{FUEL[data.fuel_type]}</span>
           </p>
         </div>
         <p className="flex gap-3">
-          <Icon name="clock" className="text-cobalt" /> {when(data.scheduled_time)}
+          <Icon name="clock" className="text-cobalt" /> {deliverBy(data)}
         </p>
         <p className="flex gap-3">
           <Icon name="pin" className="text-cobalt" /> {data.delivery_address}
@@ -101,14 +101,55 @@ export function Job() {
           </>
         )}
         {data.status === "IN_PROGRESS" && (
-          <Button look="go" busy={move.isPending} onClick={() => move.mutate("deliver")} className="w-full">
-            <Icon name="check" /> Delivered
-          </Button>
+          <>
+            <Button look="go" busy={move.isPending} onClick={() => move.mutate("deliver")} className="w-full">
+              <Icon name="check" /> Delivered
+            </Button>
+            <CouldNotDeliver orderId={data.id} />
+          </>
         )}
       </div>
       <div className="mt-4 empty:hidden">
         <Problem error={move.error} />
       </div>
     </div>
+  );
+}
+
+const REASONS = ["Nobody was there", "The address was not found", "It was not safe to deliver", "My vehicle broke down"];
+
+/** Two presses, because this takes the job away from the driver. */
+function CouldNotDeliver({ orderId }: { orderId: number }) {
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const fail = useMutation({
+    mutationFn: (reason: string) => api(`/drivers/orders/${orderId}/fail`, "POST", { reason }),
+    onSuccess: () => navigate("/driver"),
+  });
+  if (!open) {
+    return (
+      <Button look="quiet" onClick={() => setOpen(true)} className="w-full">
+        I can't deliver this
+      </Button>
+    );
+  }
+  return (
+    <Card className="w-full animate-rise">
+      <h2 className="text-xl">What went wrong?</h2>
+      <p className="mt-1 text-sm text-muted">Bring the fuel back. Another driver tries once, then the customer is refunded.</p>
+      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        {REASONS.map((reason) => (
+          <Button key={reason} look="quiet" size="sm" busy={fail.isPending && fail.variables === reason} disabled={fail.isPending} onClick={() => fail.mutate(reason)}>
+            {reason}
+          </Button>
+        ))}
+      </div>
+      <button type="button" onClick={() => setOpen(false)} className="mt-4 text-sm font-medium text-muted hover:text-navy">
+        Go back
+      </button>
+      <div className="mt-3 empty:hidden">
+        <Problem error={fail.error} />
+      </div>
+    </Card>
   );
 }

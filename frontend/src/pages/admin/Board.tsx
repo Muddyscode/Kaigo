@@ -1,15 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { api, type FuelType, type OrderStatus } from "../../api/client";
-import { JerryCan } from "../../components/brand";
+import tanker from "../../assets/tanker.webp";
+import { Gauge } from "../../components/brand";
 import { Card, Heading, StatusBadge, Waiting } from "../../components/ui";
-import { FUEL, liters, naira, when } from "../../lib/format";
+import { FUEL, amount, naira, when } from "../../lib/format";
 
+type Tank = { fuel_type: FuelType; quantity: number; unit: string };
 type Stats = {
   orders_by_status: Record<OrderStatus, number>;
-  liters_delivered: number;
+  delivered: Tank[];
   revenue_kobo: number;
-  stock: { fuel_type: FuelType; quantity: number }[];
+  stock: Tank[];
   active_drivers: number;
   customers: number;
   refunds_due: { id: number; order_id: number; received_kobo: number; note: string | null; settled_at: string }[];
@@ -32,6 +34,7 @@ export function AdminBoard() {
   return (
     <>
       <Heading>Board</Heading>
+      <img src={tanker} alt="" width={1800} height={720} className="mb-5 h-36 w-full rounded-2xl object-cover object-[50%_62%] md:h-48" />
       {waiting > 0 && (
         <Link
           to="/admin/orders"
@@ -64,7 +67,7 @@ export function AdminBoard() {
 
       <dl className="mb-5 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-4">
         <Figure label="Delivered sales" value={naira(data.revenue_kobo)} />
-        <Figure label="Fuel delivered" value={liters(data.liters_delivered)} />
+        <Figure label="Delivered" value={data.delivered.map((sold) => amount(sold.quantity, sold.unit)).join(", ") || "Nothing yet"} />
         <Figure label="Drivers working" value={String(data.active_drivers)} />
         <Figure label="Customers" value={String(data.customers)} />
       </dl>
@@ -86,8 +89,8 @@ export function AdminBoard() {
           <div className="flex justify-around text-center">
             {data.stock.map((tank) => (
               <div key={tank.fuel_type}>
-                <JerryCan fuel={tank.fuel_type} level={tank.quantity / FULL_TANK} className="mx-auto h-36 w-auto" />
-                <p className="mt-3 font-medium tabular-nums">{liters(tank.quantity)}</p>
+                <Gauge fuel={tank.fuel_type} level={tank.quantity / FULL_TANK} className="mx-auto h-28 w-auto sm:h-36" />
+                <p className="mt-3 font-medium tabular-nums">{amount(tank.quantity, tank.unit)}</p>
                 <p className="text-sm text-muted">{FUEL[tank.fuel_type]}</p>
               </div>
             ))}

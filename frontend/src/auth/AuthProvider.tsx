@@ -12,6 +12,9 @@ type Auth = {
   refresh: () => Promise<void>;
 };
 
+/** The unfinished order, kept while its owner signs in or opens an email. */
+export const DRAFT = "kaigo_draft";
+
 const Context = createContext<Auth | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -22,6 +25,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     session.clear();
+    localStorage.removeItem(DRAFT); // it holds an address
     setUser(null);
     setExpired(false);
     queries.clear(); // the next person on this phone must not see these orders

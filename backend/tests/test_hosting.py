@@ -61,7 +61,8 @@ async def test_web_app_is_served_without_leaking_files(tmp_path):
         assert (await visitor.get("/app/orders/7")).text == "the app"
         script = await visitor.get("/assets/main-1a2b.js")
         assert (script.text, "immutable" in script.headers["cache-control"]) == ("code", True)
-        assert (await visitor.get("/api/v1/nothing")).status_code == 404
+        for missing in ("/api/v1/nothing", "/assets/from-an-older-version.js"):
+            assert (await visitor.get(missing)).status_code == 404
         assert (await visitor.get("/%2e%2e/secret")).text == "the app"
 
 

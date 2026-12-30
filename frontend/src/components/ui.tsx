@@ -11,6 +11,10 @@ const PATHS = {
   phone:
     "M6.5 3.5h3l1.5 4-2 1.5a11 11 0 006 6l1.5-2 4 1.5v3a2 2 0 01-2.2 2A17 17 0 014.5 5.7a2 2 0 012-2.2z",
   signal: "M12 20h.01M8.5 16.5a5 5 0 017 0M5 13a10 10 0 0114 0",
+  bolt: "M13 3L5 13.5h6L10 21l8-10.5h-6L13 3z",
+  gas: "M7 9.5C7 7.5 9 7 12 7s5 .5 5 2.5v8c0 2-2 2.5-5 2.5s-5-.5-5-2.5v-8zM9.5 7V4.5h5V7M12 7V5",
+  card: "M3.5 7.5a2 2 0 012-2h13a2 2 0 012 2v9a2 2 0 01-2 2h-13a2 2 0 01-2-2v-9zM3.5 10h17M7 15h3",
+  again: "M4 12a8 8 0 0114-5.3L20 9M20 4v5h-5M20 12a8 8 0 01-14 5.3L4 15M4 20v-5h5",
   cross: "M6 6l12 12M18 6L6 18",
 } as const;
 
@@ -125,6 +129,7 @@ const BADGE: Record<OrderStatus, string> = {
   IN_PROGRESS: "bg-neon text-navy",
   DELIVERED: "bg-navy text-white",
   CANCELLED: "bg-line text-muted",
+  UNDELIVERED: "bg-danger/12 text-danger",
 };
 
 export function StatusBadge({ status }: { status: OrderStatus }) {
