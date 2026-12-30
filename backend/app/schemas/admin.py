@@ -4,7 +4,7 @@ from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field
 
 from backend.app.models import FuelType, OrderStatus
-from backend.app.schemas.types import Email, Liters, Name, Password, Phone
+from backend.app.schemas.types import Email, Name, Password, Phone, Quantity
 
 
 class DriverCreate(BaseModel):
@@ -15,14 +15,13 @@ class DriverCreate(BaseModel):
 
 
 class StockUpdate(BaseModel):
-    quantity_liters: Decimal = Field(ge=0, le=1_000_000_000, decimal_places=2, allow_inf_nan=False)
+    quantity: Decimal = Field(ge=0, le=1_000_000_000, decimal_places=2, allow_inf_nan=False)
 
 
 class StockPublic(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
     fuel_type: FuelType
-    quantity_liters: Liters
+    quantity: Quantity
+    unit: str
 
 
 class RefundDue(BaseModel):
@@ -45,7 +44,8 @@ class AdminAction(BaseModel):
 
 class DashboardStats(BaseModel):
     orders_by_status: dict[OrderStatus, int]
-    liters_delivered: Liters
+    # One line per fuel: liters and kilograms cannot be added together.
+    delivered: list[StockPublic]
     revenue_kobo: int
     stock: list[StockPublic]
     active_drivers: int

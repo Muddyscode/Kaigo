@@ -31,7 +31,7 @@ export function NewOrder() {
     mutationFn: () =>
       api<OrderDetail>("/orders", "POST", {
         fuel_type: fuel,
-        quantity_liters: Number(quantity),
+        quantity: Number(quantity),
         delivery_address: address.trim(),
         scheduled_time: new Date(time).toISOString(),
       }),
@@ -41,8 +41,8 @@ export function NewOrder() {
   if (!catalog.data) return <Waiting error={catalog.error} retry={catalog.refetch} />;
   const chosen = catalog.data.find((item) => item.fuel_type === fuel);
   const amount = Number(quantity) || 0;
-  const total = Math.round(amount * (chosen?.price_per_liter_kobo ?? 0));
-  const tooMuch = chosen !== undefined && amount > chosen.quantity_available_liters;
+  const total = Math.round(amount * (chosen?.unit_price_kobo ?? 0));
+  const tooMuch = chosen !== undefined && amount > chosen.quantity_available;
 
   return (
     <>
@@ -71,7 +71,7 @@ export function NewOrder() {
                   />
                   <span>
                     <span className="block font-display text-lg font-bold">{item.label}</span>
-                    <span className="block text-sm text-muted">{naira(item.price_per_liter_kobo)} a liter</span>
+                    <span className="block text-sm text-muted">{naira(item.unit_price_kobo)} a liter</span>
                   </span>
                 </label>
               ))}
@@ -120,7 +120,7 @@ export function NewOrder() {
             {naira(total)}
           </p>
           {tooMuch && (
-            <p className="mt-2 text-sm text-solar">Only {liters(chosen.quantity_available_liters)} left right now.</p>
+            <p className="mt-2 text-sm text-solar">Only {liters(chosen.quantity_available)} left right now.</p>
           )}
           <Button type="submit" look="go" busy={place.isPending} disabled={tooMuch} className="mt-5 w-full">
             Place order

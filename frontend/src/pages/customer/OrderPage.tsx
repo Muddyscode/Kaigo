@@ -66,8 +66,8 @@ export default function OrderPage() {
             <div>
               <p className="text-2xl font-semibold tracking-tight">{naira(data.total_kobo)}</p>
               <p className="text-sm text-muted">
-                {liters(data.quantity_liters)} of {FUEL[data.fuel_type].toLowerCase()} at{" "}
-                {naira(data.price_per_liter_kobo)}
+                {liters(data.quantity)} of {FUEL[data.fuel_type].toLowerCase()} at{" "}
+                {naira(data.unit_price_kobo)}
               </p>
             </div>
           </div>

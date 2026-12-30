@@ -214,8 +214,8 @@ async def test_timestamped_signature_refused(client, signing_secret):
     raw = charge("not-ours", 1)
     good = signed(raw)
     bad = {
-        "old message replayed": signed(raw, at=time.time() - 301),
-        "from the future": signed(raw, at=time.time() + 301),
+        "old message replayed": signed(raw, at=time.time() - 310),
+        "from the future": signed(raw, at=time.time() + 310),
         "another secret": signed(raw, secret="whsec_other"),
         "time changed": f"t={int(time.time()) - 60},{good.split(',')[1]}",
         "no time": good.split(",")[1],

@@ -9,7 +9,7 @@ type Stats = {
   orders_by_status: Record<OrderStatus, number>;
   liters_delivered: number;
   revenue_kobo: number;
-  stock: { fuel_type: FuelType; quantity_liters: number }[];
+  stock: { fuel_type: FuelType; quantity: number }[];
   active_drivers: number;
   customers: number;
   refunds_due: { id: number; order_id: number; received_kobo: number; note: string | null; settled_at: string }[];
@@ -86,8 +86,8 @@ export function AdminBoard() {
           <div className="flex justify-around text-center">
             {data.stock.map((tank) => (
               <div key={tank.fuel_type}>
-                <JerryCan fuel={tank.fuel_type} level={tank.quantity_liters / FULL_TANK} className="mx-auto h-36 w-auto" />
-                <p className="mt-3 font-medium tabular-nums">{liters(tank.quantity_liters)}</p>
+                <JerryCan fuel={tank.fuel_type} level={tank.quantity / FULL_TANK} className="mx-auto h-36 w-auto" />
+                <p className="mt-3 font-medium tabular-nums">{liters(tank.quantity)}</p>
                 <p className="text-sm text-muted">{FUEL[tank.fuel_type]}</p>
               </div>
             ))}

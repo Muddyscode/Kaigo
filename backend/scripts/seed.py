@@ -5,23 +5,15 @@ Running it again changes nothing that is already there.
 
 import asyncio
 import sys
-from decimal import Decimal
 
 from sqlalchemy import select
 
 from backend.app.core.config import settings
 from backend.app.core.security import hash_password
 from backend.app.db import SessionLocal, engine
-from backend.app.models import User, UserRole
+from backend.app.models import User
+from backend.app.services.demo import ACCOUNTS, FULL_TANK
 from backend.app.services.stock import list_stock
-
-STARTING_LITERS = Decimal("10000")
-ACCOUNTS = [
-    ("Kaigo Admin", "admin@example.com", UserRole.ADMIN, None),
-    ("Kaigo Driver", "driver@example.com", UserRole.DRIVER, "+234 800 000 0001"),
-    ("Second Driver", "driver2@example.com", UserRole.DRIVER, "+234 800 000 0002"),
-    ("Kaigo Customer", "user@example.com", UserRole.USER, "+234 800 000 0003"),
-]
 
 
 async def seed() -> None:
@@ -41,8 +33,8 @@ async def seed() -> None:
                     )
                 )
         for tank in await list_stock(db):
-            if tank.quantity_liters == 0:
-                tank.quantity_liters = STARTING_LITERS
+            if tank.quantity == 0:
+                tank.quantity = FULL_TANK
         await db.commit()
     await engine.dispose()
     print("Demo accounts, all with the password in SEED_PASSWORD:")

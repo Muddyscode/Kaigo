@@ -1,3 +1,4 @@
+from decimal import Decimal
 from typing import Annotated
 
 from fastapi import APIRouter, Query
@@ -24,13 +25,19 @@ router = APIRouter(prefix="/admin", tags=["admin"])
 RECENT_ACTIONS = 8
 
 
+def tank_to_public(fuel_type: FuelType, quantity: Decimal) -> StockPublic:
+    return StockPublic(fuel_type=fuel_type, quantity=quantity, unit=stock.PRODUCTS[fuel_type].unit)
+
+
 @router.get("/dashboard", response_model=DashboardStats)
 async def dashboard(admin: AdminUser, db: DbSession):
     by_status = select(Order.status, func.count(Order.id)).group_by(Order.status)
-    delivered = select(
-        func.coalesce(func.sum(Order.quantity_liters), 0),
-        func.coalesce(func.sum(Order.total_kobo), 0),
-    ).where(Order.status == OrderStatus.DELIVERED)
+    delivered = (
+        select(Order.fuel_type, func.sum(Order.quantity), func.sum(Order.total_kobo))
+        .where(Order.status == OrderStatus.DELIVERED)
+        .group_by(Order.fuel_type)
+        .order_by(Order.fuel_type)
+    )
     drivers = select(func.count(User.id)).where(User.role == UserRole.DRIVER, User.is_active)
     customers = select(func.count(User.id)).where(User.role == UserRole.USER)
     actions = (
@@ -39,13 +46,13 @@ async def dashboard(admin: AdminUser, db: DbSession):
         .order_by(AdminActionLog.id.desc())
         .limit(RECENT_ACTIONS)
     )
-    liters, revenue = (await db.execute(delivered)).one()
+    sales = (await db.execute(delivered)).all()
     return DashboardStats(
         orders_by_status=dict.fromkeys(OrderStatus, 0)
         | {status: count for status, count in (await db.execute(by_status)).all()},
-        liters_delivered=liters,
-        revenue_kobo=revenue,
-        stock=[StockPublic.model_validate(row) for row in await stock.list_stock(db)],
+        delivered=[tank_to_public(fuel, quantity) for fuel, quantity, _ in sales],
+        revenue_kobo=sum(revenue for *_, revenue in sales),
+        stock=[tank_to_public(t.fuel_type, t.quantity) for t in await stock.list_stock(db)],
         active_drivers=(await db.execute(drivers)).scalar_one(),
         customers=(await db.execute(customers)).scalar_one(),
         refunds_due=[RefundDue.model_validate(p) for p in await payments.list_refunds_due(db)],
@@ -103,16 +110,17 @@ async def unassign(order_id: int, admin: AdminUser, db: DbSession):
 
 @router.get("/stock", response_model=list[StockPublic])
 async def get_stock(admin: AdminUser, db: DbSession):
-    return await stock.list_stock(db)
+    return [tank_to_public(t.fuel_type, t.quantity) for t in await stock.list_stock(db)]
 
 
 @router.put("/stock/{fuel_type}", response_model=StockPublic)
 async def set_stock(fuel_type: FuelType, payload: StockUpdate, admin: AdminUser, db: DbSession):
-    row = await stock.set_quantity(db, fuel_type, payload.quantity_liters)
+    row = await stock.set_quantity(db, fuel_type, payload.quantity)
     db.add(
         AdminActionLog(
-            admin_id=admin.id, action=f"Set {fuel_type.value} to {payload.quantity_liters} L"
+            admin_id=admin.id,
+            action=f"Set the tank to {stock.describe(fuel_type, payload.quantity)}",
         )
     )
     await db.commit()
-    return row
+    return tank_to_public(row.fuel_type, row.quantity)

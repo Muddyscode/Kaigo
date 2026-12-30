@@ -3,16 +3,10 @@ from pydantic import BaseModel
 
 from backend.app.core.config import settings
 from backend.app.core.deps import DbSession
-from backend.app.models import FuelType
 from backend.app.schemas.order import CatalogItem
-from backend.app.services.stock import list_stock, price_kobo_for
+from backend.app.services.stock import PRODUCTS, list_stock
 
 router = APIRouter(tags=["catalog"])
-
-LABELS = {
-    FuelType.PETROL_PMS: "Petrol",
-    FuelType.DIESEL_AGO: "Diesel",
-}
 
 
 class PublicConfig(BaseModel):
@@ -27,9 +21,10 @@ async def get_catalog(db: DbSession):
     return [
         CatalogItem(
             fuel_type=row.fuel_type,
-            label=LABELS[row.fuel_type],
-            price_per_liter_kobo=price_kobo_for(row.fuel_type),
-            quantity_available_liters=row.quantity_liters,
+            label=PRODUCTS[row.fuel_type].label,
+            unit=PRODUCTS[row.fuel_type].unit,
+            unit_price_kobo=PRODUCTS[row.fuel_type].price_kobo(),
+            quantity_available=row.quantity,
         )
         for row in await list_stock(db)
     ]

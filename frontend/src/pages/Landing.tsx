@@ -48,7 +48,7 @@ export function Landing() {
                 <div key={item.fuel_type} className="animate-rise">
                   <dt className="text-sm text-muted">{item.label}</dt>
                   <dd className="text-xl font-semibold">
-                    {naira(item.price_per_liter_kobo)}
+                    {naira(item.unit_price_kobo)}
                     <span className="text-sm font-normal text-muted"> a liter</span>
                   </dd>
                 </div>

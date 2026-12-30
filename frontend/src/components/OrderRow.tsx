@@ -11,7 +11,7 @@ export function OrderRow({ order, detail, children }: { order: Order; detail: st
       <JerryCan fuel={order.fuel_type} className="h-12 w-auto" />
       <div className="min-w-0 flex-1 basis-40">
         <p className="font-medium">
-          {liters(order.quantity_liters)} of {FUEL[order.fuel_type].toLowerCase()}
+          {liters(order.quantity)} of {FUEL[order.fuel_type].toLowerCase()}
           <span className="font-normal text-muted"> #{order.id}</span>
         </p>
         <p className="truncate text-sm text-muted">{detail}</p>

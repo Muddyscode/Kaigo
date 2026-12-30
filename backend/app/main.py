@@ -16,6 +16,7 @@ from backend.app.core.errors import DomainError
 from backend.app.core.limiter import limiter
 from backend.app.db import engine
 from backend.app.services import notifications
+from backend.app.web import serve_web_app
 from backend.app.workers.expiry import run_expiry_loop
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s %(message)s")
@@ -72,6 +73,10 @@ async def log_requests(request: Request, call_next):
 app.include_router(api_router)
 
 
-@app.get("/", include_in_schema=False)
-async def root():
-    return {"message": "Welcome to Kaigo. Stay on GO.", "docs": "/docs"}
+if settings.WEB_DIR:
+    serve_web_app(app, settings.WEB_DIR)
+else:
+
+    @app.get("/", include_in_schema=False)
+    async def root():
+        return {"message": "Welcome to Kaigo. Stay on GO.", "docs": "/docs"}

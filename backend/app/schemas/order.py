@@ -1,17 +1,19 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Annotated
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from backend.app.models import FuelType, OrderStatus
-from backend.app.schemas.types import Liters
+from backend.app.schemas.types import Quantity
 
 
 class OrderCreate(BaseModel):
     fuel_type: FuelType
-    quantity_liters: Decimal = Field(gt=0, decimal_places=2, max_digits=12, allow_inf_nan=False)
+    quantity: Decimal = Field(gt=0, decimal_places=2, max_digits=12, allow_inf_nan=False)
     delivery_address: str = Field(min_length=10, max_length=500)
-    scheduled_time: datetime
+    # Left out or null: as soon as possible.
+    scheduled_time: datetime | None = None
 
 
 class OrderEventPublic(BaseModel):
@@ -22,15 +24,23 @@ class OrderEventPublic(BaseModel):
     created_at: datetime
 
 
+class FailedDeliveryPublic(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    reason: str
+    created_at: datetime
+
+
 class OrderPublic(BaseModel):
     id: int
     status: OrderStatus
     fuel_type: FuelType
-    quantity_liters: Liters
-    price_per_liter_kobo: int
+    quantity: Quantity
+    unit: str
+    unit_price_kobo: int
     total_kobo: int
     delivery_address: str
-    scheduled_time: datetime
+    scheduled_time: datetime | None
     delivered_at: datetime | None
     created_at: datetime
     driver_id: int | None
@@ -44,19 +54,29 @@ class OrderPublic(BaseModel):
 
 class OrderDetail(OrderPublic):
     history: list[OrderEventPublic]
+    failed_deliveries: list[FailedDeliveryPublic]
+    # Money on its way back, and money already back.
     refund_due_kobo: int
+    refunded_kobo: int
 
 
 class CatalogItem(BaseModel):
     fuel_type: FuelType
     label: str
-    price_per_liter_kobo: int
-    quantity_available_liters: Liters
+    unit: str
+    unit_price_kobo: int
+    quantity_available: Quantity
 
 
 class LocationUpdate(BaseModel):
     latitude: float = Field(ge=-90, le=90, allow_inf_nan=False)
     longitude: float = Field(ge=-180, le=180, allow_inf_nan=False)
+
+
+class DeliveryProblem(BaseModel):
+    """Why the driver is bringing the order back. The customer reads this."""
+
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=200)]
 
 
 class CheckoutPublic(BaseModel):

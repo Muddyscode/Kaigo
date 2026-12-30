@@ -40,7 +40,7 @@ export function Job() {
         <div className="flex items-center gap-4">
           <JerryCan fuel={data.fuel_type} className="h-20 w-auto" />
           <p className="text-2xl font-semibold tracking-tight">
-            {liters(data.quantity_liters)}
+            {liters(data.quantity)}
             <span className="block text-base font-normal text-muted">{FUEL[data.fuel_type]}</span>
           </p>
         </div>

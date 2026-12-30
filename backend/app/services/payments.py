@@ -31,7 +31,8 @@ from backend.app.services.orders import announce, load_order
 
 logger = logging.getLogger(__name__)
 
-SETTLED = (PaymentStatus.SUCCEEDED, PaymentStatus.REFUND_DUE)
+# REFUNDED belongs here: Paystack repeating an old message must not make us owe the money again.
+SETTLED = (PaymentStatus.SUCCEEDED, PaymentStatus.REFUND_DUE, PaymentStatus.REFUNDED)
 CHECKOUTS_TO_CHECK = 5
 
 
@@ -163,6 +164,22 @@ async def simulate_payment(db: AsyncSession, customer: User, order_id: int) -> O
     _apply(db, order, payment, received_kobo=payment.amount_kobo, currency="NGN")
     await db.commit()
     return await announce(db, order_id)
+
+
+async def give_back(db: AsyncSession, order: Order, *, note: str) -> Payment:
+    """Return the money of an order that will not be delivered. The order must be locked.
+
+    A demo payment goes back at once. A real one becomes money owed, which the admin board lists
+    until someone returns it: this app never moves real money on its own.
+    """
+    stmt = select(Payment).where(
+        Payment.order_id == order.id, Payment.status == PaymentStatus.SUCCEEDED
+    )
+    payment = (await db.execute(stmt)).scalar_one()
+    is_demo = payment.provider == PaymentProvider.DEMO
+    payment.status = PaymentStatus.REFUNDED if is_demo else PaymentStatus.REFUND_DUE
+    payment.note = note
+    return payment
 
 
 async def handle_webhook(db: AsyncSession, raw_body: bytes) -> dict:

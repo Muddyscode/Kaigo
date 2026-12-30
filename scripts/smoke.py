@@ -44,7 +44,7 @@ def main() -> None:
 
     order = {
         "fuel_type": "DIESEL_AGO",
-        "quantity_liters": 25,
+        "quantity": 25,
         "delivery_address": "12 Admiralty Way, Lekki Phase 1",
         "scheduled_time": (datetime.now(UTC) + timedelta(hours=1)).isoformat(),
     }

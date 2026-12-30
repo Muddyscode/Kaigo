@@ -22,8 +22,8 @@ export type Order = {
   id: number;
   status: OrderStatus;
   fuel_type: FuelType;
-  quantity_liters: number;
-  price_per_liter_kobo: number;
+  quantity: number;
+  unit_price_kobo: number;
   total_kobo: number;
   delivery_address: string;
   scheduled_time: string;
@@ -45,8 +45,8 @@ export type OrderDetail = Order & {
 export type CatalogItem = {
   fuel_type: FuelType;
   label: string;
-  price_per_liter_kobo: number;
-  quantity_available_liters: number;
+  unit_price_kobo: number;
+  quantity_available: number;
 };
 
 export type Config = {
