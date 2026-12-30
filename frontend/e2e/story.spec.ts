@@ -6,6 +6,8 @@ const LAPTOP = { width: 1280, height: 800 };
 async function shot(page: Page, name: string) {
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(900); // let the entrance animations finish
+  const tooWide = await page.evaluate(() => document.body.scrollWidth - innerWidth);
+  expect(tooWide, `${name} scrolls sideways`).toBeLessThanOrEqual(0);
   await page.screenshot({ path: `e2e/shots/${name}.png`, fullPage: true });
 }
 
@@ -63,7 +65,7 @@ test("an order from first press to delivered", async ({ browser, page: visitor }
   await expect(admin.getByText("driver2@example.com")).toBeVisible();
   await shot(admin, "people-laptop");
   await admin.getByRole("link", { name: "Stock" }).click();
-  await expect(admin.getByText(/not yet ordered/).first()).toBeVisible();
+  await expect(admin.getByText(/L available/).first()).toBeVisible();
   await shot(admin, "stock-laptop");
 
   const driver = await open(browser, "Driver", PHONE);

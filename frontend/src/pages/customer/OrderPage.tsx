@@ -7,9 +7,16 @@ import { useOrderUpdates } from "../../api/useOrderUpdates";
 import { JerryCan } from "../../components/brand";
 import { TrackingMap } from "../../components/Map";
 import { Button, Card, Icon, Problem, StatusBadge, Waiting } from "../../components/ui";
-import { FUEL, STATUS, liters, naira, when } from "../../lib/format";
+import { FUEL, liters, naira, when } from "../../lib/format";
 
-const JOURNEY: OrderStatus[] = ["PENDING", "PAID", "ACCEPTED", "IN_PROGRESS", "DELIVERED"];
+/** Named as things that happened, unlike the badges, which say what is going on now. */
+const JOURNEY: [OrderStatus, string][] = [
+  ["PENDING", "Order placed"],
+  ["PAID", "Paid"],
+  ["ACCEPTED", "Driver found"],
+  ["IN_PROGRESS", "On the way"],
+  ["DELIVERED", "Delivered"],
+];
 
 export default function OrderPage() {
   const { id } = useParams();
@@ -22,7 +29,7 @@ export default function OrderPage() {
   return (
     <>
       <Link to="/app" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-navy">
-        <Icon name="back" className="size-4" /> Your orders
+        <Icon name="back" size={16} /> Your orders
       </Link>
       <div className="mt-4 mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl md:text-4xl">Order #{data.id}</h1>
@@ -57,7 +64,7 @@ export default function OrderPage() {
           <div className="flex items-center gap-4">
             <JerryCan fuel={data.fuel_type} className="h-20 w-auto" />
             <div>
-              <p className="font-display text-2xl font-extrabold">{naira(data.total_kobo)}</p>
+              <p className="text-2xl font-semibold tracking-tight">{naira(data.total_kobo)}</p>
               <p className="text-sm text-muted">
                 {liters(data.quantity_liters)} of {FUEL[data.fuel_type].toLowerCase()} at{" "}
                 {naira(data.price_per_liter_kobo)}
@@ -65,10 +72,10 @@ export default function OrderPage() {
             </div>
           </div>
           <p className="flex gap-2.5 text-sm">
-            <Icon name="pin" className="size-5 text-cobalt" /> {data.delivery_address}
+            <Icon name="pin" className="text-cobalt" /> {data.delivery_address}
           </p>
           <p className="flex gap-2.5 text-sm">
-            <Icon name="clock" className="size-5 text-cobalt" /> {when(data.scheduled_time)}
+            <Icon name="clock" className="text-cobalt" /> {when(data.scheduled_time)}
           </p>
         </Card>
       </div>
@@ -102,7 +109,7 @@ function Pay({ order }: { order: OrderDetail }) {
   const busy = simulate.isPending || cancel.isPending || card.isPending || confirm.isPending;
   return (
     <Card className="border-cobalt">
-      <h2 className="text-xl">Pay {naira(order.total_kobo)} to confirm</h2>
+      <h2 className="text-xl">Pay <span className="font-sans font-semibold">{naira(order.total_kobo)}</span> to confirm</h2>
       <p className="mt-1 text-sm text-muted">
         {confirm.isPending
           ? "Checking your payment..."
@@ -159,10 +166,10 @@ function Journey({ order }: { order: OrderDetail }) {
       </p>
     );
   }
-  const reached = JOURNEY.indexOf(order.status);
+  const reached = JOURNEY.findIndex(([status]) => status === order.status);
   return (
     <ol>
-      {JOURNEY.map((status, step) => {
+      {JOURNEY.map(([status, label], step) => {
         // An order can go back a step, so the newest time counts.
         const event = order.history.findLast((entry) => entry.to_status === status);
         const done = step <= reached;
@@ -182,10 +189,10 @@ function Journey({ order }: { order: OrderDetail }) {
                 done ? "bg-cobalt text-white" : "border-2 border-line"
               } ${current ? "animate-ping-once" : ""}`}
             >
-              {done && <Icon name="check" className="size-4" />}
+              {done && <Icon name="check" size={16} />}
             </span>
             <span className={done ? "" : "text-muted"}>
-              <span className="block font-medium">{STATUS[status]}</span>
+              <span className="block font-medium">{label}</span>
               {done && event && <span className="block text-sm text-muted">{when(event.created_at)}</span>}
               {status === "ACCEPTED" && done && order.driver_name && (
                 <span className="block text-sm text-muted">{order.driver_name} has your order</span>

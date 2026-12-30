@@ -35,7 +35,7 @@ function TankCard({ tank }: { tank: Tank }) {
       <form onSubmit={submit(save.mutate)} className="flex-1 space-y-3">
         <div>
           <h2 className="text-xl">{FUEL[tank.fuel_type]}</h2>
-          <p className="text-muted tabular-nums">{liters(tank.quantity_liters)} not yet ordered</p>
+          <p className="text-muted tabular-nums">{liters(tank.quantity_liters)} available</p>
         </div>
         <Field label="Set to" type="number" min={0} step="0.01" required placeholder="Liters" value={quantity} onValue={setQuantity} />
         <Problem error={save.error} />

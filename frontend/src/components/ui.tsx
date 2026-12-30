@@ -14,10 +14,12 @@ const PATHS = {
   cross: "M6 6l12 12M18 6L6 18",
 } as const;
 
-export function Icon({ name, className = "size-5" }: { name: keyof typeof PATHS; className?: string }) {
+export function Icon({ name, size = 20, className = "" }: { name: keyof typeof PATHS; size?: number; className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
+      width={size}
+      height={size}
       className={`shrink-0 ${className}`}
       fill="none"
       stroke="currentColor"

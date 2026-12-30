@@ -37,7 +37,7 @@ export function DemoSignIn({ onDark = false }: { onDark?: boolean }) {
           >
             <span className="flex items-center justify-between font-medium">
               {name}
-              <Icon name="arrow" className="size-4 transition-transform group-hover:translate-x-1" />
+              <Icon name="arrow" size={16} className="transition-transform group-hover:translate-x-1" />
             </span>
             <span className={`mt-1 block text-sm ${onDark ? "text-white/60" : "text-muted"}`}>{does}</span>
           </button>

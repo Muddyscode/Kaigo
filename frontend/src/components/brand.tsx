@@ -27,7 +27,7 @@ export function Logo({ className = "text-cobalt" }: { className?: string }) {
 const CAN = { PETROL_PMS: "var(--color-solar)", DIESEL_AGO: "var(--color-neon)" };
 const BODY =
   "M34 62 C36 54 44 50 52 50 L78 50 C104 48 118 22 150 22 C178 22 186 44 192 62 L206 104 L206 262 C206 274 198 282 186 282 L42 282 C30 282 22 274 22 262 L22 104 Z M118 82 C108 88 108 100 120 104 C140 108 166 106 170 92 C172 70 162 54 150 54 C138 54 130 74 118 82 Z";
-const TOP = 110;
+const TOP = 18;
 const BOTTOM = 282;
 
 /** The brand kit's jerrycan. Orange holds petrol, green holds diesel, and `level` (0 to 1) is

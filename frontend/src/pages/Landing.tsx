@@ -24,7 +24,10 @@ export function Landing() {
         <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pt-8 pb-16 md:grid-cols-[1.15fr_1fr] md:pt-14 md:pb-24">
           <div className="animate-rise">
             <h1 className="text-[2.6rem] leading-[1.02] font-extrabold sm:text-6xl">
-              Your one stop for <span className="text-cobalt">on-demand energy delivery</span>
+              Your one stop for{" "}
+              <span className="text-cobalt">
+                <span className="whitespace-nowrap">on-demand</span> energy delivery
+              </span>
             </h1>
             <p className="mt-6 max-w-md text-lg text-muted">
               Out of power? Order petrol or diesel to your door, pay, and follow the driver on a map.
@@ -44,9 +47,9 @@ export function Landing() {
               {catalog.data?.map((item) => (
                 <div key={item.fuel_type} className="animate-rise">
                   <dt className="text-sm text-muted">{item.label}</dt>
-                  <dd className="font-display text-xl font-bold">
+                  <dd className="text-xl font-semibold">
                     {naira(item.price_per_liter_kobo)}
-                    <span className="font-sans text-sm font-normal text-muted"> a liter</span>
+                    <span className="text-sm font-normal text-muted"> a liter</span>
                   </dd>
                 </div>
               ))}

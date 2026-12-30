@@ -29,7 +29,7 @@ export function Job() {
   return (
     <div className="mx-auto max-w-xl">
       <Link to="/driver" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-navy">
-        <Icon name="back" className="size-4" /> Your jobs
+        <Icon name="back" size={16} /> Your jobs
       </Link>
       <div className="mt-4 mb-6 flex items-center justify-between gap-4">
         <h1 className="text-3xl">Job #{data.id}</h1>
@@ -39,9 +39,9 @@ export function Job() {
       <Card className="space-y-5">
         <div className="flex items-center gap-4">
           <JerryCan fuel={data.fuel_type} className="h-20 w-auto" />
-          <p className="font-display text-2xl font-extrabold">
+          <p className="text-2xl font-semibold tracking-tight">
             {liters(data.quantity_liters)}
-            <span className="block font-sans text-base font-normal text-muted">{FUEL[data.fuel_type]}</span>
+            <span className="block text-base font-normal text-muted">{FUEL[data.fuel_type]}</span>
           </p>
         </div>
         <p className="flex gap-3">
@@ -61,7 +61,7 @@ export function Job() {
           </a>
           {data.customer_phone ? (
             <a className={buttonLook("quiet", "sm")} href={`tel:${data.customer_phone.replace(/[^+\d]/g, "")}`}>
-              <Icon name="phone" className="size-4" /> Call {data.customer_name}
+              <Icon name="phone" size={16} /> Call {data.customer_name}
             </a>
           ) : (
             <span className="text-sm text-muted">{data.customer_name} left no phone number.</span>

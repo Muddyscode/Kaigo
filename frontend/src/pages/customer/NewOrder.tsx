@@ -116,7 +116,7 @@ export function NewOrder() {
           <p className="mt-5 text-sm text-white/70">
             {liters(amount)} of {chosen?.label.toLowerCase()}
           </p>
-          <p className="font-display text-3xl font-extrabold" aria-live="polite">
+          <p className="text-4xl font-semibold tracking-tight tabular-nums" aria-live="polite">
             {naira(total)}
           </p>
           {tooMuch && (
