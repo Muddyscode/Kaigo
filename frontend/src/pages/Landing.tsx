@@ -23,7 +23,7 @@ export function Landing() {
       <main>
         <section className="mx-auto grid max-w-6xl items-center gap-10 px-5 pt-8 pb-16 md:grid-cols-[1.15fr_1fr] md:pt-14 md:pb-24">
           <div className="animate-rise">
-            <h1 className="text-[2.6rem] leading-[1.02] font-extrabold sm:text-6xl">
+            <h1 className="text-[min(2.6rem,9vw)] leading-[1.02] font-extrabold sm:text-6xl">
               Your one stop for{" "}
               <span className="text-cobalt">
                 <span className="whitespace-nowrap">on-demand</span> energy delivery

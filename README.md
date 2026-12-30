@@ -1,83 +1,128 @@
-# Kaigo
+# Kaigo Energy
 
-Stay on GO.
+[![ci](https://github.com/Muddyscode/Kaigo/actions/workflows/ci.yml/badge.svg)](https://github.com/Muddyscode/Kaigo/actions/workflows/ci.yml)
 
-**Kaigo** (from *kaizen* + go) is an on-demand fuel delivery product: petrol (PMS) and diesel (AGO) to a Nigerian address, with customer, driver, and admin consoles.
+On-demand petrol and diesel delivery for Nigeria: a customer orders and pays, an admin assigns a
+driver, and the customer follows the delivery live on a map.
 
-This started as a first-startup backend (originally sketched as GasGo). It is finished here as a **portfolio-complete demo**, not a live marketplace. Payments default to a safe simulate path. SMS is a log-only skeleton.
+It is a portfolio project, not a running business. No real fuel or money moves. The part worth your
+time is the backend: what happens when a payment, a cancellation and a timeout hit the same order at
+the same moment.
 
-## Stack
+![A customer following their order on the map](docs/tracking.png)
 
-- **API:** FastAPI, SQLAlchemy 2 (async), Alembic, PostgreSQL, PyJWT, bcrypt, Paystack (test + demo), SlowAPI
-- **Web:** Vite, React, TypeScript, Tailwind, TanStack Query, Leaflet
-- **Tests:** pytest + httpx against in-memory SQLite
+## Run it
 
-## What it does
+With Docker:
 
+```bash
+docker compose up --build
 ```
-PENDING --pay--> PAID --admin assign--> ACCEPTED --driver start--> IN_PROGRESS --deliver--> DELIVERED
-   |                                  |
-   +--timeout/cancel--> CANCELLED     +--reject--> PAID
-```
 
-- Customers register, verify, see prices/stock, order, pay (or simulate), track, cancel while pending.
-- Admins seed stock, assign drivers only after payment, read a dashboard.
-- Drivers accept, reject, heartbeat a demo location, mark delivered.
-- Unpaid orders expire and restock. WebSockets push status. Email logs to the console unless SMTP is set.
+Open <http://localhost:5173> and press **Customer**, **Admin** or **Driver** to sign in with a demo
+account. The API reference is at <http://localhost:5173/docs>.
 
-## Run locally
+<details>
+<summary>Without Docker (Python 3.13 and Node 22, using SQLite)</summary>
 
 ```bash
 python -m venv .venv
-# Windows: .venv\Scripts\activate
-pip install -r backend/requirements.txt
-copy .env.example .env   # or cp
+source .venv/bin/activate            # Windows: .venv\Scripts\activate
+pip install -r backend/requirements-dev.txt
+cp .env.example .env                 # Windows: copy .env.example .env
+alembic -c backend/alembic.ini upgrade head
 python -m backend.scripts.seed
-uvicorn backend.app.main:app --reload
+uvicorn backend.app.main:app --reload --no-access-log
 ```
 
-In another terminal:
+In a second terminal:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173).
+</details>
 
-Seeded accounts (password `KaigoDev1!`):
+**Try the whole story:** order as the customer and press *Simulate payment*. In a private window, sign
+in as the admin and choose the driver. In a third browser, sign in as the driver, start the delivery
+and tick *Send a made-up route*. The customer's page moves by itself.
 
-| Role | Email |
-|------|--------|
-| Admin | admin@example.com |
-| Driver | driver@example.com |
-| Customer | user@example.com |
+## How it is built
 
-SQLite is the default if `DATABASE_URL` is unset. For Postgres:
-
-```bash
-docker compose up db -d
-# set DATABASE_URL in .env to postgresql+asyncpg://kaigo:kaigo@localhost:5432/kaigo
-alembic -c backend/alembic.ini upgrade head
-python -m backend.scripts.seed
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> PENDING: order placed, fuel reserved
+    PENDING --> PAID: payment arrives
+    PENDING --> CANCELLED: customer cancels, or 30 minutes pass
+    PAID --> ACCEPTED: admin picks a driver
+    ACCEPTED --> IN_PROGRESS: driver starts
+    ACCEPTED --> PAID: driver says no, or admin takes it back
+    IN_PROGRESS --> PAID: admin takes it back
+    IN_PROGRESS --> DELIVERED
 ```
+
+| Where | What |
+|---|---|
+| [`services/order_state.py`](backend/app/services/order_state.py) | The only code that changes an order's status. The table above, a row lock, and a history row. |
+| [`services/payments.py`](backend/app/services/payments.py) | What a payment means when it is late, repeated, or for the wrong amount. |
+| [`services/paystack.py`](backend/app/services/paystack.py) | Everything specific to Paystack, including webhook signatures. |
+| [`services/orders.py`](backend/app/services/orders.py), [`stock.py`](backend/app/services/stock.py) | Placing, cancelling, assigning and delivering. |
+| [`api/v1/`](backend/app/api/v1) | Thin routes: who is asking, what shape is the input. No rules live here. |
+| [`tests/`](backend/tests) | 121 tests, 10 of them races. |
+| [`frontend/`](frontend/src) | React and TypeScript, one app for all three roles. |
+
+FastAPI, async SQLAlchemy 2, PostgreSQL, Alembic, React 19, Tailwind 4.
+
+## The interesting problems
+
+**Two requests, one order.** The first version read an order, checked its status, then wrote it back.
+Four cancellations sent together all saw `PENDING` and returned the fuel up to four times. Now every
+change takes a `SELECT ... FOR UPDATE` lock first and checks the status it reads *under* the lock.
+Locks are always taken in the same sequence, so requests cannot deadlock. The race tests send
+simultaneous requests to a real Postgres; remove the lock and 7 of the 10 fail.
+
+**A payment that arrives too late.** The customer pays at 29:59 and the order expires at 30:00. The
+money is real, so refusing the webhook loses it. Each attempt to pay has its own row in `payments`, and
+money that no order can use becomes `REFUND_DUE`, shown to both the customer and the admin. A
+partial unique index makes the database itself refuse a second successful payment for one order.
+
+**Webhooks are sent again.** Paystack repeats a message until it gets a 200. Settling is idempotent, so
+a repeat is acknowledged and changes nothing, whatever has happened to the order since. Timestamped
+signatures stop an old message from being replayed.
+
+**Revoking a JWT.** Tokens carry a version number that must match the user's row. Changing a password or
+switching a user off raises it, which ends every earlier login without a session store.
+
+**Live updates without leaking.** The socket's token travels in the first message, not in the address,
+where servers would log it. The server watches for the page closing and for the login running out, so
+no listener is left behind.
 
 ## Tests
 
 ```bash
-pytest -q
+pytest                                                   # in-memory SQLite, about 5 seconds
+TEST_DATABASE_URL=postgresql+asyncpg://kaigo:kaigo@localhost:5432/kaigo pytest   # with the races
 ```
 
-## Demo story
+The second one empties the database it is pointed at. SQLite ignores row locks, so the races are
+skipped there. On every push, GitHub also checks that migrations run up, down and up again and match
+the models, starts the whole thing with Docker, and plays the story above in three real browsers.
 
-1. Sign in as `user@example.com`, place an order, **Simulate payment**.
-2. Sign in as `admin@example.com`, assign the seeded driver.
-3. Sign in as `driver@example.com`, start delivery (map heartbeat), mark delivered.
-4. Customer order page updates live over WebSocket.
+## What it does not do
 
-API docs: [http://localhost:8000/docs](http://localhost:8000/docs).
+- **One API process.** Live updates and login limits live in memory. A second process would need
+  Postgres `LISTEN/NOTIFY` or Redis.
+- **Emails can be lost.** They are sent in the background and are gone if the process stops first. An
+  outbox table would fix it. With no mail server set, they are printed in the API's log.
+- **Refunds are recorded, not sent.** Nothing calls Paystack's refund API.
+- **Paystack is tested against a stand-in.** Set `PAYSTACK_SECRET_KEY` to a test key to use the real
+  one; card payment then appears in the app.
+- **No text messages.** They are only logged.
 
-## Security notes
+## Settings
 
-Do not commit `.env`. Rotate any old Paystack test keys or database passwords that lived in earlier local files. This app is a demo: JWT secrets must be unique per deploy, and live Paystack charges are out of scope.
+All of them are in [`.env.example`](.env.example). With `ENVIRONMENT=production` the API refuses to
+start without a private `SECRET_KEY`, and `DEMO_MODE` is off unless you turn it on.
