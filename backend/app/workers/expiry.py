@@ -1,24 +1,21 @@
 import asyncio
 import logging
 
-from backend.app.core.config import settings
 from backend.app.db import SessionLocal
-from backend.app.services.orders import expire_stale_pending
+from backend.app.services.orders import expire_unpaid
 
 logger = logging.getLogger(__name__)
 
+CHECK_EVERY_SECONDS = 30
+
 
 async def run_expiry_loop() -> None:
-    if settings.TESTING:
-        return
+    """Safe to run in several processes at once: rows locked by one are skipped by the rest."""
     while True:
         try:
-            async with SessionLocal() as session:
-                cancelled = await expire_stale_pending(session)
-                if cancelled:
-                    logger.info("Expired %s unpaid Kaigo orders", cancelled)
-        except asyncio.CancelledError:
-            raise
+            async with SessionLocal() as db:
+                if expired := await expire_unpaid(db):
+                    logger.info("Expired %s unpaid orders", expired)
         except Exception:
-            logger.exception("Order expiry worker failed")
-        await asyncio.sleep(30)
+            logger.exception("Order expiry failed and will be tried again")
+        await asyncio.sleep(CHECK_EVERY_SECONDS)

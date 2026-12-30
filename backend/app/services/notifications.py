@@ -1,4 +1,10 @@
+"""Email and SMS. Callers hand a message over and move on; a slow mail server never holds up
+an order. Messages live in memory, so one that has not gone out when the process stops is lost.
+"""
+
+import asyncio
 import logging
+from collections.abc import Coroutine
 from email.message import EmailMessage
 
 import aiosmtplib
@@ -7,17 +13,34 @@ from backend.app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
+_running: set[asyncio.Task] = set()
 
-class EmailAdapter:
-    async def send(self, recipient: str, subject: str, body: str) -> None:
-        if not settings.SMTP_HOST:
-            logger.info("[email] to=%s subject=%s\n%s", recipient, subject, body)
-            return
-        message = EmailMessage()
-        message["From"] = settings.SMTP_FROM_EMAIL
-        message["To"] = recipient
-        message["Subject"] = subject
-        message.set_content(body)
+
+def _in_background(work: Coroutine) -> None:
+    task = asyncio.create_task(work)
+    _running.add(task)  # asyncio keeps only a weak reference, so hold a real one
+    task.add_done_callback(_running.discard)
+
+
+async def drain() -> None:
+    """Wait for messages already handed over. Called on shutdown."""
+    if _running:
+        await asyncio.wait(set(_running), timeout=10)
+
+
+async def _deliver_email(recipient: str, subject: str, body: str) -> None:
+    if not settings.SMTP_HOST:
+        # The console is the inbox on a developer's machine. Bodies can hold one-time links,
+        # so nowhere else.
+        shown = body if settings.ENVIRONMENT == "development" else "(body hidden)"
+        logger.info("[email] to=%s subject=%s\n%s", recipient, subject, shown)
+        return
+    message = EmailMessage()
+    message["From"] = settings.SMTP_FROM_EMAIL
+    message["To"] = recipient
+    message["Subject"] = subject
+    message.set_content(body)
+    try:
         await aiosmtplib.send(
             message,
             hostname=settings.SMTP_HOST,
@@ -26,28 +49,15 @@ class EmailAdapter:
             password=settings.SMTP_PASSWORD or None,
             start_tls=True,
         )
-
-
-class SmsLogAdapter:
-    """Skeleton SMS port. No real gateway — logs only."""
-
-    async def send(self, phone: str | None, message: str) -> None:
-        logger.info("[sms-skeleton] to=%s message=%s", phone or "(no phone)", message)
-
-
-email_adapter = EmailAdapter()
-sms_adapter = SmsLogAdapter()
-
-
-async def send_email(recipient: str, subject: str, body: str) -> None:
-    try:
-        await email_adapter.send(recipient, subject, body)
     except Exception:
-        logger.exception("Failed to send email to %s", recipient)
+        logger.exception("Email %r was not sent", subject)
 
 
-async def send_sms(phone: str | None, message: str) -> None:
-    try:
-        await sms_adapter.send(phone, message)
-    except Exception:
-        logger.exception("Failed to send SMS skeleton")
+def send_email(recipient: str, subject: str, body: str) -> None:
+    _in_background(_deliver_email(recipient, subject, body))
+
+
+def send_sms(phone: str | None, message: str) -> None:
+    """No SMS provider is connected. This only logs."""
+    if phone:
+        logger.info("[sms, not sent] %s", message)

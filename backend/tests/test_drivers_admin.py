@@ -1,105 +1,128 @@
-from backend.app.core.security import hash_password
-from backend.app.db import SessionLocal
-from backend.app.models import User, UserRole
-from backend.tests.conftest import PASSWORD, auth_header, future_schedule
+import pytest
+
+from backend.app.models import UserRole
+from backend.tests.conftest import PASSWORD, add_user, auth_header, liters_in_stock
 
 
-def _order_body():
-    return {
-        "fuel_type": "DIESEL_AGO",
-        "quantity_liters": 40,
-        "delivery_address": "15 Akin Adesola Street, Victoria Island",
-        "scheduled_time": future_schedule(),
-    }
+async def test_assign_pending_rejected(shop):
+    assert (await shop.assign(await shop.order())).status_code == 409
 
 
-async def test_assign_pending_rejected(client, customer, driver, admin):
-    user_headers = await auth_header(client, customer.email)
-    created = await client.post("/api/v1/orders", json=_order_body(), headers=user_headers)
-    admin_headers = await auth_header(client, admin.email)
-    response = await client.post(
-        f"/api/v1/admin/orders/{created.json()['id']}/assign/{driver.id}",
-        headers=admin_headers,
-    )
-    assert response.status_code == 400
-
-
-async def test_happy_path_assign_accept_reject_returns_paid(client, customer, driver, admin):
-    user_headers = await auth_header(client, customer.email)
-    created = await client.post("/api/v1/orders", json=_order_body(), headers=user_headers)
-    order_id = created.json()["id"]
-    await client.post(f"/api/v1/payments/{order_id}/simulate", headers=user_headers)
-    admin_headers = await auth_header(client, admin.email)
-    assigned = await client.post(
-        f"/api/v1/admin/orders/{order_id}/assign/{driver.id}",
-        headers=admin_headers,
-    )
-    assert assigned.status_code == 200
-    assert assigned.json()["status"] == "ACCEPTED"
-    driver_headers = await auth_header(client, driver.email)
-    rejected = await client.post(f"/api/v1/drivers/orders/{order_id}/reject", headers=driver_headers)
-    assert rejected.status_code == 200
+async def test_reject_returns_the_job_and_tells_admins(shop, admin, outbox):
+    order_id = await shop.assigned_order()
+    rejected = await shop.post("driver", f"/drivers/orders/{order_id}/reject")
     assert rejected.json()["status"] == "PAID"
     assert rejected.json()["driver_id"] is None
+    assert outbox[-1][:2] == (admin.email, f"Kaigo: order #{order_id} needs a driver")
 
 
-async def test_driver_idor(client, customer, driver, admin):
-    user_headers = await auth_header(client, customer.email)
-    created = await client.post("/api/v1/orders", json=_order_body(), headers=user_headers)
-    order_id = created.json()["id"]
-    await client.post(f"/api/v1/payments/{order_id}/simulate", headers=user_headers)
-    admin_headers = await auth_header(client, admin.email)
-    await client.post(f"/api/v1/admin/orders/{order_id}/assign/{driver.id}", headers=admin_headers)
-
-    async with SessionLocal() as db:
-        other = User(
-            name="Rival",
-            email="rival@example.com",
-            password_hash=hash_password(PASSWORD),
-            role=UserRole.DRIVER,
-            is_verified=True,
-            is_active=True,
-        )
-        db.add(other)
-        await db.commit()
-        await db.refresh(other)
-
-    rival_headers = await auth_header(client, "rival@example.com")
-    response = await client.post(f"/api/v1/drivers/orders/{order_id}/deliver", headers=rival_headers)
-    assert response.status_code == 404
+async def test_driver_cannot_reject_after_starting(shop):
+    order_id = await shop.assigned_order()
+    await shop.post("driver", f"/drivers/orders/{order_id}/start")
+    response = await shop.post("driver", f"/drivers/orders/{order_id}/reject")
+    assert response.status_code == 409
 
 
-async def test_last_admin_cannot_deactivate(client, admin):
-    headers = await auth_header(client, admin.email)
-    response = await client.post(f"/api/v1/admin/users/{admin.id}/deactivate", headers=headers)
-    assert response.status_code == 400
+async def test_driver_idor(shop, client):
+    order_id = await shop.assigned_order()
+    rival = await add_user("Rival", UserRole.DRIVER)
+    headers = await auth_header(client, rival.email)
+    for step in ("start", "reject", "deliver"):
+        response = await client.post(f"/api/v1/drivers/orders/{order_id}/{step}", headers=headers)
+        assert response.status_code == 404
 
 
-async def test_dashboard_counts(client, admin):
-    headers = await auth_header(client, admin.email)
-    response = await client.get("/api/v1/admin/dashboard", headers=headers)
-    assert response.status_code == 200
-    body = response.json()
-    assert "orders_by_status" in body
-    assert body["customers"] >= 0
-
-
-async def test_driver_deliver_flow(client, customer, driver, admin):
-    user_headers = await auth_header(client, customer.email)
-    created = await client.post("/api/v1/orders", json=_order_body(), headers=user_headers)
-    order_id = created.json()["id"]
-    await client.post(f"/api/v1/payments/{order_id}/simulate", headers=user_headers)
-    admin_headers = await auth_header(client, admin.email)
-    await client.post(f"/api/v1/admin/orders/{order_id}/assign/{driver.id}", headers=admin_headers)
-    driver_headers = await auth_header(client, driver.email)
-    accepted = await client.post(f"/api/v1/drivers/orders/{order_id}/accept", headers=driver_headers)
-    assert accepted.json()["status"] == "IN_PROGRESS"
-    loc = await client.post(
-        f"/api/v1/drivers/orders/{order_id}/location",
-        json={"latitude": 6.4281, "longitude": 3.4219},
-        headers=driver_headers,
-    )
-    assert loc.status_code == 200
-    assert loc.json()["last_latitude"] == 6.4281
-    delivered = await client.post(f"/api/v1/drivers/orders/{order_id}/deliver", headers=driver_headers)
+async def test_driver_deliver_flow(shop):
+    order_id = await shop.assigned_order()
+    started = await shop.post("driver", f"/drivers/orders/{order_id}/start")
+    assert started.json()["status"] == "IN_PROGRESS"
+    for latitude in (6.4281, 6.4300):
+        point = {"latitude": latitude, "longitude": 3.4219}
+        moved = await shop.post("driver", f"/drivers/orders/{order_id}/location", json=point)
+        assert moved.json()["last_latitude"] == latitude
+    delivered = await shop.post("driver", f"/drivers/orders/{order_id}/deliver")
     assert delivered.json()["status"] == "DELIVERED"
+    assert delivered.json()["delivered_at"]
+    late = await shop.post("driver", f"/drivers/orders/{order_id}/location", json=point)
+    assert late.status_code == 409
+
+
+async def test_driver_sees_who_to_call_and_the_customer_does_not_need_it(shop):
+    order_id = await shop.assigned_order()
+    [job] = (await shop.get("driver", "/drivers/orders")).json()
+    assert (job["customer_name"], job["customer_phone"]) == ("Ada", "+234 800 111 1111")
+    assert (await shop.get("customer", f"/orders/{order_id}")).json()["customer_phone"] is None
+
+
+@pytest.mark.parametrize("started", [False, True])
+async def test_admin_can_give_a_job_to_another_driver(shop, started):
+    order_id = await shop.assigned_order()
+    if started:
+        await shop.post("driver", f"/drivers/orders/{order_id}/start")
+    second = await add_user("Second", UserRole.DRIVER)
+    assert (await shop.assign(order_id, second.id)).status_code == 409
+    assert (await shop.post("admin", f"/admin/orders/{order_id}/unassign")).status_code == 200
+    assert (await shop.assign(order_id, second.id)).json()["driver_id"] == second.id
+    gone = await shop.post("driver", f"/drivers/orders/{order_id}/deliver")
+    assert gone.status_code == 404
+
+
+async def test_switching_off_a_driver_frees_their_jobs(shop, client, driver):
+    waiting, started = await shop.assigned_order(), await shop.assigned_order()
+    await shop.post("driver", f"/drivers/orders/{started}/start")
+    off = await shop.post("admin", f"/admin/users/{driver.id}/deactivate")
+    assert off.json()["is_active"] is False
+    assert [await shop.status(o) for o in (waiting, started)] == ["PAID", "PAID"]
+    assert (await shop.get("driver", "/drivers/orders")).status_code == 401
+    assert (await shop.assign(waiting)).status_code == 404
+
+    await shop.post("admin", f"/admin/users/{driver.id}/reactivate")
+    assert (await shop.assign(waiting)).status_code == 200
+    assert (await shop.get("driver", "/drivers/orders")).status_code == 401  # must sign in again
+    await auth_header(client, driver.email)
+
+
+async def test_last_admin_cannot_deactivate(shop, admin):
+    response = await shop.post("admin", f"/admin/users/{admin.id}/deactivate")
+    assert response.status_code == 409
+
+
+async def test_create_driver(shop, client):
+    body = {"name": "Emeka", "email": "emeka@example.com", "password": PASSWORD}
+    assert (await shop.post("admin", "/admin/drivers", json=body)).status_code == 201
+    assert (await shop.post("admin", "/admin/drivers", json=body)).status_code == 409
+    await auth_header(client, "emeka@example.com")
+
+
+async def test_dashboard_adds_up(shop):
+    delivered = await shop.assigned_order()
+    for step in ("start", "deliver"):
+        await shop.post("driver", f"/drivers/orders/{delivered}/{step}")
+    await shop.order()
+    board = (await shop.get("admin", "/admin/dashboard")).json()
+    assert board["orders_by_status"]["DELIVERED"] == 1
+    assert board["orders_by_status"]["PENDING"] == 1
+    assert board["orders_by_status"]["CANCELLED"] == 0
+    assert board["liters_delivered"] == 20
+    assert (board["customers"], board["active_drivers"]) == (1, 1)
+    assert board["recent_actions"][0]["admin_name"] == "Chidi"
+
+
+@pytest.mark.parametrize("liters", ["Infinity", "NaN", -1, 1e12, 1.234])
+async def test_impossible_stock_rejected(shop, liters):
+    response = await shop.client.put(
+        "/api/v1/admin/stock/PETROL_PMS",
+        json={"quantity_liters": liters},
+        headers=await shop.as_("admin"),
+    )
+    assert response.status_code == 422
+
+
+async def test_set_stock(shop):
+    response = await shop.client.put(
+        "/api/v1/admin/stock/PETROL_PMS",
+        json={"quantity_liters": 500.5},
+        headers=await shop.as_("admin"),
+    )
+    assert response.json() == {"fuel_type": "PETROL_PMS", "quantity_liters": 500.5}
+    assert float(await liters_in_stock()) == 500.5

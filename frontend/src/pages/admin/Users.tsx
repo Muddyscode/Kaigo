@@ -1,85 +1,78 @@
-import { FormEvent, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type User } from "../../api/client";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { api, type Role, type User } from "../../api/client";
+import { Button, Card, Field, Heading, Problem, Waiting } from "../../components/ui";
+import { submit } from "../auth/AuthPage";
+
+const ROLE: Record<Role, string> = { ADMIN: "Admin", DRIVER: "Driver", USER: "Customer" };
 
 export function AdminUsers() {
-  const qc = useQueryClient();
-  const users = useQuery({ queryKey: ["admin-users"], queryFn: () => api<User[]>("/api/v1/admin/users") });
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("KaigoDev1!");
-  const [error, setError] = useState("");
-
-  const create = useMutation({
-    mutationFn: () =>
-      api("/api/v1/admin/drivers", {
-        method: "POST",
-        body: JSON.stringify({ name, email, password }),
-      }),
-    onSuccess: () => {
-      setName("");
-      setEmail("");
-      void qc.invalidateQueries({ queryKey: ["admin-users"] });
-    },
-    onError: (err: Error) => setError(err.message),
+  const users = useQuery({ queryKey: ["users"], queryFn: () => api<User[]>("/admin/users") });
+  const flip = useMutation({
+    mutationFn: ({ id, is_active }: User) =>
+      api(`/admin/users/${id}/${is_active ? "deactivate" : "reactivate"}`, "POST"),
   });
-
-  const deactivate = useMutation({
-    mutationFn: (id: number) => api(`/api/v1/admin/users/${id}/deactivate`, { method: "POST" }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-users"] }),
-  });
-
-  function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    setError("");
-    create.mutate();
-  }
+  if (!users.data) return <Waiting error={users.error} retry={users.refetch} />;
 
   return (
-    <div className="space-y-8">
-      <h1 className="font-display text-4xl">People</h1>
-      <form onSubmit={onSubmit} className="grid gap-3 md:grid-cols-4 items-end">
-        <label className="text-sm">
-          Driver name
-          <input value={name} onChange={(e) => setName(e.target.value)} className="mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2" />
-        </label>
-        <label className="text-sm">
-          Email
-          <input value={email} onChange={(e) => setEmail(e.target.value)} className="mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2" />
-        </label>
-        <label className="text-sm">
-          Password
-          <input value={password} onChange={(e) => setPassword(e.target.value)} className="mt-1 w-full rounded-xl border border-line bg-panel px-3 py-2" />
-        </label>
-        <button className="rounded-full bg-amber py-2 text-ink font-medium">Create driver</button>
+    <>
+      <Heading>People</Heading>
+      <AddDriver />
+      <div className="my-4 empty:hidden">
+        <Problem error={flip.error} />
+      </div>
+      <ul className="mt-5 divide-y divide-line rounded-2xl border border-line bg-white">
+        {users.data.map((user) => (
+          <li key={user.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-3.5">
+            <div className={`min-w-0 flex-1 basis-48 ${user.is_active ? "" : "opacity-50"}`}>
+              <p className="font-medium">{user.name}</p>
+              <p className="truncate text-sm text-muted">{user.email}</p>
+            </div>
+            <span className="text-sm text-muted">
+              {ROLE[user.role]}
+              {!user.is_active && ", switched off"}
+            </span>
+            <Button
+              look={user.is_active ? "danger" : "quiet"}
+              size="sm"
+              disabled={flip.isPending}
+              onClick={() => flip.mutate(user)}
+            >
+              {user.is_active ? "Switch off" : "Switch on"}
+            </Button>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function AddDriver() {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const add = useMutation({
+    mutationFn: () => api("/admin/drivers", "POST", { name, email, password, phone: phone.trim() || null }),
+    onSuccess: () => [setName, setEmail, setPhone, setPassword].forEach((clear) => clear("")),
+  });
+  return (
+    <Card>
+      <form onSubmit={submit(add.mutate)}>
+        <h2 className="text-xl">Add a driver</h2>
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <Field label="Name" required minLength={2} value={name} onValue={setName} />
+          <Field label="Email" type="email" required value={email} onValue={setEmail} />
+          <Field label="Phone" type="tel" value={phone} onValue={setPhone} />
+          <Field label="First password" type="password" autoComplete="new-password" required minLength={8} value={password} onValue={setPassword} hint="8 or more characters, with a letter, a number and a symbol." />
+        </div>
+        <div className="mt-4 space-y-3">
+          <Problem error={add.error} />
+          <Button type="submit" size="sm" busy={add.isPending}>
+            Add driver
+          </Button>
+        </div>
       </form>
-      {error && <p className="text-red-300 text-sm">{error}</p>}
-      <table className="w-full text-sm">
-        <thead className="text-cream/50 text-left">
-          <tr>
-            <th className="py-2">Name</th>
-            <th>Email</th>
-            <th>Role</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {users.data?.map((u) => (
-            <tr key={u.id} className="border-t border-line">
-              <td className="py-2">{u.name}</td>
-              <td>{u.email}</td>
-              <td>{u.role}{!u.is_active ? " (off)" : ""}</td>
-              <td>
-                {u.is_active && (
-                  <button className="text-red-300" onClick={() => deactivate.mutate(u.id)}>
-                    Deactivate
-                  </button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    </Card>
   );
 }

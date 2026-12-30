@@ -1,8 +1,9 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, model_validator
 
 from backend.app.models import UserRole
+from backend.app.schemas.types import Email, Name, Password, Phone
 
 
 class UserPublic(BaseModel):
@@ -11,16 +12,27 @@ class UserPublic(BaseModel):
     id: int
     name: str
     email: str
+    pending_email: str | None
     role: UserRole
-    phone: str | None = None
+    phone: str | None
     is_verified: bool
     is_active: bool
     created_at: datetime
-    last_login: datetime | None = None
+    last_login: datetime | None
 
 
 class UserUpdate(BaseModel):
-    name: str | None = Field(None, min_length=2, max_length=100)
-    email: EmailStr | None = None
-    phone: str | None = Field(None, max_length=32)
-    password: str | None = Field(None, min_length=8, max_length=100)
+    """Leave a field out to keep it. Only the phone number can be cleared with null."""
+
+    name: Name | None = None
+    email: Email | None = None
+    phone: Phone | None = None
+    password: Password | None = None
+    current_password: str | None = None
+
+    @model_validator(mode="after")
+    def _no_null_where_a_value_is_required(self) -> "UserUpdate":
+        for field in ("name", "email", "password"):
+            if field in self.model_fields_set and getattr(self, field) is None:
+                raise ValueError(f"{field} cannot be null")
+        return self

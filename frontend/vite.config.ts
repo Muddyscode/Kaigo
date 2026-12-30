@@ -1,13 +1,12 @@
-import { defineConfig } from "vite";
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
+import { defineConfig } from "vite";
+
+const api = "http://localhost:8000";
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), tailwindcss()],
   server: {
-    port: 5173,
-    proxy: {
-      "/api": { target: "http://localhost:8000", ws: true },
-      "/health": "http://localhost:8000",
-    },
+    proxy: { "/api": { target: api, ws: true }, "/docs": api, "/openapi.json": api },
   },
 });

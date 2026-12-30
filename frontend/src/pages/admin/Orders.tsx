@@ -1,51 +1,60 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, naira, type Order, type User } from "../../api/client";
-import { StatusBadge } from "../../components/StatusBadge";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { api, type User } from "../../api/client";
+import { OrderList } from "../../components/OrderList";
+import { OrderRow } from "../../components/OrderRow";
+import { Button, Card, Heading, Problem } from "../../components/ui";
+import { naira, when } from "../../lib/format";
 
 export function AdminOrders() {
-  const qc = useQueryClient();
-  const orders = useQuery({ queryKey: ["admin-orders"], queryFn: () => api<Order[]>("/api/v1/admin/orders") });
-  const users = useQuery({ queryKey: ["admin-users"], queryFn: () => api<User[]>("/api/v1/admin/users") });
-  const drivers = users.data?.filter((u) => u.role === "DRIVER" && u.is_active) ?? [];
-
-  const assign = useMutation({
-    mutationFn: ({ orderId, driverId }: { orderId: number; driverId: number }) =>
-      api(`/api/v1/admin/orders/${orderId}/assign/${driverId}`, { method: "POST" }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-orders"] }),
-  });
+  const users = useQuery({ queryKey: ["users"], queryFn: () => api<User[]>("/admin/users") });
+  const drivers = users.data?.filter((user) => user.role === "DRIVER" && user.is_active) ?? [];
+  const act = useMutation({ mutationFn: (path: string) => api(`/admin/orders/${path}`, "POST") });
 
   return (
-    <div>
-      <h1 className="font-display text-4xl mb-6">Orders</h1>
-      <div className="space-y-3">
-        {orders.data?.map((order) => (
-          <div key={order.id} className="rounded-xl border border-line p-4 flex flex-wrap items-center gap-4 justify-between">
-            <div>
-              <p className="font-medium">#{order.id} · {naira(order.total_kobo)}</p>
-              <p className="text-sm text-cream/50">{order.delivery_address}</p>
-            </div>
-            <StatusBadge status={order.status} />
-            {order.status === "PAID" && (
-              <select
-                className="rounded-xl border border-line bg-panel px-2 py-1 text-sm"
-                defaultValue=""
-                onChange={(e) => {
-                  if (e.target.value) {
-                    assign.mutate({ orderId: order.id, driverId: Number(e.target.value) });
-                  }
-                }}
-              >
-                <option value="">Assign driver</option>
-                {drivers.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
-        ))}
+    <>
+      <Heading>Orders</Heading>
+      <div className="mb-4 empty:hidden">
+        <Problem error={act.error ?? users.error} />
       </div>
-    </div>
+      <OrderList
+        path="/admin/orders"
+        empty={<Card className="text-muted">No orders yet.</Card>}
+        row={(order) => (
+          <Card key={order.id} className="p-4">
+            <OrderRow
+              order={order}
+              detail={`${naira(order.total_kobo)} from ${order.customer_name}, ${when(order.scheduled_time)}, ${order.delivery_address}`}
+            >
+              {order.status === "PAID" && (
+                <select
+                  aria-label={`Driver for order ${order.id}`}
+                  className="rounded-full border border-cobalt bg-white px-4 py-1.5 text-sm font-medium text-cobalt"
+                  value=""
+                  disabled={act.isPending}
+                  onChange={(e) => act.mutate(`${order.id}/assign/${e.target.value}`)}
+                >
+                  <option value="" disabled>
+                    {drivers.length ? "Choose a driver" : "No drivers working"}
+                  </option>
+                  {drivers.map((driver) => (
+                    <option key={driver.id} value={driver.id}>
+                      {driver.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {(order.status === "ACCEPTED" || order.status === "IN_PROGRESS") && (
+                <span className="flex items-center gap-3 text-sm">
+                  {order.driver_name}
+                  <Button look="quiet" size="sm" disabled={act.isPending} onClick={() => act.mutate(`${order.id}/unassign`)}>
+                    Take back
+                  </Button>
+                </span>
+              )}
+            </OrderRow>
+          </Card>
+        )}
+      />
+    </>
   );
 }

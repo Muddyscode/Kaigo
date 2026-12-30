@@ -1,113 +1,128 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 
+import pytest
+
+from backend.app.core.config import settings
 from backend.app.db import SessionLocal
-from backend.app.models import FuelStock, FuelType, Order, OrderStatus
-from backend.app.services.orders import expire_stale_pending
-from backend.tests.conftest import PASSWORD, auth_header, future_schedule
-from sqlalchemy import select
-
-
-def _order_body(**overrides):
-    body = {
-        "fuel_type": "PETROL_PMS",
-        "quantity_liters": 20,
-        "delivery_address": "12 Admiralty Way, Lekki Phase 1",
-        "scheduled_time": future_schedule(),
-    }
-    body.update(overrides)
-    return body
+from backend.app.models import FuelType, OrderStatus, UserRole
+from backend.app.services.order_state import ALLOWED
+from backend.app.services.orders import expire_unpaid
+from backend.tests.conftest import (
+    STARTING_LITERS,
+    add_user,
+    auth_header,
+    liters_in_stock,
+    make_stale,
+    order_body,
+)
 
 
 async def test_catalog_lists_both_fuels(client):
     response = await client.get("/api/v1/catalog")
     assert response.status_code == 200
-    types = {item["fuel_type"] for item in response.json()}
-    assert types == {"PETROL_PMS", "DIESEL_AGO"}
+    assert {item["fuel_type"] for item in response.json()} == {"PETROL_PMS", "DIESEL_AGO"}
 
 
-async def test_place_order_and_cancel_restocks(client, customer):
-    headers = await auth_header(client, customer.email)
-    created = await client.post("/api/v1/orders", json=_order_body(), headers=headers)
+async def test_place_order_and_cancel_restocks(shop):
+    created = await shop.post("customer", "/orders", json=order_body())
     assert created.status_code == 201
-    order_id = created.json()["id"]
-    assert created.json()["total_kobo"] == 20 * 86700
+    assert created.json()["total_kobo"] == 20 * settings.PETROL_PRICE_KOBO
+    assert await liters_in_stock() == STARTING_LITERS - 20
 
-    async with SessionLocal() as db:
-        stock = (
-            await db.execute(select(FuelStock).where(FuelStock.fuel_type == FuelType.PETROL_PMS))
-        ).scalar_one()
-        after_create = float(stock.quantity_liters)
-
-    cancelled = await client.post(f"/api/v1/orders/{order_id}/cancel", headers=headers)
-    assert cancelled.status_code == 200
+    cancelled = await shop.post("customer", f"/orders/{created.json()['id']}/cancel")
     assert cancelled.json()["status"] == "CANCELLED"
-
-    async with SessionLocal() as db:
-        stock = (
-            await db.execute(select(FuelStock).where(FuelStock.fuel_type == FuelType.PETROL_PMS))
-        ).scalar_one()
-        assert float(stock.quantity_liters) == after_create + 20
+    assert await liters_in_stock() == STARTING_LITERS
 
 
-async def test_oversell_rejected(client, customer):
-    headers = await auth_header(client, customer.email)
-    response = await client.post(
-        "/api/v1/orders",
-        json=_order_body(quantity_liters=50_000),
-        headers=headers,
+async def test_cancelling_twice_restocks_once(shop):
+    order_id = await shop.order()
+    await shop.post("customer", f"/orders/{order_id}/cancel")
+    assert (await shop.post("customer", f"/orders/{order_id}/cancel")).status_code == 409
+    assert await liters_in_stock() == STARTING_LITERS
+
+
+async def test_oversell_rejected(shop):
+    response = await shop.post("customer", "/orders", json=order_body(quantity_liters=10_001))
+    assert response.status_code == 409
+    assert await liters_in_stock() == STARTING_LITERS
+
+
+@pytest.mark.parametrize("liters", [0, -5, 0.001, 0.5, 50_001, 1e30, "NaN", "Infinity"])
+async def test_impossible_quantities_rejected(shop, liters):
+    response = await shop.post("customer", "/orders", json=order_body(quantity_liters=liters))
+    assert response.status_code in (400, 422)
+
+
+async def test_a_total_past_the_old_number_limit(shop):
+    """30,000 L of petrol is N26m: over 2.1 billion kobo, which a 32-bit column cannot hold."""
+    await shop.client.put(
+        "/api/v1/admin/stock/PETROL_PMS",
+        json={"quantity_liters": 40_000},
+        headers=await shop.as_("admin"),
     )
+    created = await shop.post("customer", "/orders", json=order_body(quantity_liters=30_000))
+    assert created.status_code == 201
+    assert created.json()["total_kobo"] == 30_000 * settings.PETROL_PRICE_KOBO > 2**31
+
+
+async def test_kobo_round_half_up(shop):
+    created = await shop.post("customer", "/orders", json=order_body(quantity_liters=1.01))
+    expected = (Decimal("1.01") * settings.PETROL_PRICE_KOBO).to_integral_value()
+    assert created.json()["total_kobo"] == expected
+
+
+async def test_past_schedule_rejected(shop):
+    yesterday = (datetime.now(UTC) - timedelta(days=1)).isoformat()
+    response = await shop.post("customer", "/orders", json=order_body(scheduled_time=yesterday))
     assert response.status_code == 400
 
 
-async def test_cannot_cancel_paid_order(client, customer):
-    headers = await auth_header(client, customer.email)
-    created = await client.post("/api/v1/orders", json=_order_body(), headers=headers)
-    order_id = created.json()["id"]
-    paid = await client.post(f"/api/v1/payments/{order_id}/simulate", headers=headers)
-    assert paid.status_code == 200
-    cancelled = await client.post(f"/api/v1/orders/{order_id}/cancel", headers=headers)
-    assert cancelled.status_code == 400
+async def test_cannot_cancel_paid_order(shop):
+    order_id = await shop.paid_order()
+    assert (await shop.post("customer", f"/orders/{order_id}/cancel")).status_code == 409
 
 
-async def test_customer_cannot_see_someone_elses_order(client, customer, admin):
-    headers = await auth_header(client, customer.email)
-    created = await client.post("/api/v1/orders", json=_order_body(), headers=headers)
-    order_id = created.json()["id"]
-    other = await _other_customer()
-    other_headers = await auth_header(client, other.email)
-    response = await client.get(f"/api/v1/orders/{order_id}", headers=other_headers)
-    assert response.status_code == 404
+async def test_customer_cannot_see_someone_elses_order(shop, client):
+    order_id = await shop.order()
+    other = await add_user("Other", UserRole.USER)
+    headers = await auth_header(client, other.email)
+    for method, path in (("GET", ""), ("POST", "/cancel")):
+        response = await client.request(method, f"/api/v1/orders/{order_id}{path}", headers=headers)
+        assert response.status_code == 404
+    assert (await client.get("/api/v1/orders", headers=headers)).json() == []
 
 
-async def _other_customer():
-    from backend.app.core.security import hash_password
-    from backend.app.models import User, UserRole
-
+async def test_expiry_restocks_only_stale_unpaid_orders(shop):
+    stale, fresh, paid = await shop.order(), await shop.order(), await shop.paid_order()
+    await make_stale(stale)
+    await make_stale(paid)
     async with SessionLocal() as db:
-        user = User(
-            name="Other",
-            email="other@example.com",
-            password_hash=hash_password(PASSWORD),
-            role=UserRole.USER,
-            is_verified=True,
-            is_active=True,
-        )
-        db.add(user)
-        await db.commit()
-        await db.refresh(user)
-        return user
+        assert await expire_unpaid(db) == 1
+        assert await expire_unpaid(db) == 0
+    assert [await shop.status(o) for o in (stale, fresh, paid)] == ["CANCELLED", "PENDING", "PAID"]
+    assert await liters_in_stock() == STARTING_LITERS - 40
 
 
-async def test_expiry_restocks_pending_orders(client, customer):
-    headers = await auth_header(client, customer.email)
-    created = await client.post("/api/v1/orders", json=_order_body(), headers=headers)
-    order_id = created.json()["id"]
-    async with SessionLocal() as db:
-        order = (await db.execute(select(Order).where(Order.id == order_id))).scalar_one()
-        order.created_at = datetime.now(timezone.utc) - timedelta(hours=2)
-        await db.commit()
-        cancelled = await expire_stale_pending(db)
-    assert cancelled == 1
-    async with SessionLocal() as db:
-        order = (await db.execute(select(Order).where(Order.id == order_id))).scalar_one()
-        assert order.status == OrderStatus.CANCELLED
+async def test_history_records_each_step(shop):
+    order_id = await shop.assigned_order()
+    history = (await shop.get("customer", f"/orders/{order_id}")).json()["history"]
+    assert [step["to_status"] for step in history] == ["PENDING", "PAID", "ACCEPTED"]
+
+
+async def test_orders_come_in_pages(shop):
+    ids = [await shop.order() for _ in range(5)]
+    first = (await shop.get("customer", "/orders?limit=2")).json()
+    second = (await shop.get("customer", f"/orders?limit=2&before_id={first[-1]['id']}")).json()
+    assert [o["id"] for o in first + second] == ids[:0:-1]
+
+
+async def test_diesel_has_its_own_tank(shop):
+    await shop.order(fuel_type="DIESEL_AGO")
+    assert await liters_in_stock(FuelType.PETROL_PMS) == STARTING_LITERS
+    assert await liters_in_stock(FuelType.DIESEL_AGO) == STARTING_LITERS - 20
+
+
+def test_finished_orders_cannot_move():
+    assert set(ALLOWED) == set(OrderStatus)
+    assert ALLOWED[OrderStatus.DELIVERED] == ALLOWED[OrderStatus.CANCELLED] == set()

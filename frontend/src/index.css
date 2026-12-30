@@ -1,19 +1,65 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
-html,
-body,
-#root {
-  min-height: 100%;
+/* The Kaigo Energy brand kit (May 2025). Neon and solar are fills under navy text, never text on
+   white: neither can be read there. */
+@theme {
+  --color-cobalt: #0047ab;
+  --color-cobalt-deep: #00357f;
+  --color-navy: #0d1e3f;
+  --color-neon: #39ff14;
+  --color-solar: #ff6a00;
+  --color-crystal: #f4f4f6;
+  --color-line: #dcdfe7;
+  --color-muted: #56617a;
+  --color-danger: #b3261e;
+
+  --font-display: "Syne", sans-serif;
+  --font-sans: "Onest", sans-serif;
+
+  --animate-rise: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-slosh: slosh 3.2s ease-in-out infinite;
+  --animate-ping-once: ping-once 0.9s ease-out both;
+  --animate-live: live 1.8s ease-in-out infinite;
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+  }
+  @keyframes slosh {
+    from { transform: translateX(-60px); }
+    to { transform: translateX(0); }
+  }
+  @keyframes ping-once {
+    from { box-shadow: 0 0 0 0 rgb(57 255 20 / 0.7); }
+    to { box-shadow: 0 0 0 14px rgb(57 255 20 / 0); }
+  }
+  @keyframes live {
+    50% { opacity: 0.35; }
+  }
 }
 
-body {
-  background: #0b1220;
-  color: #e8e4d9;
+@layer base {
+  html { background: var(--color-crystal); color: var(--color-navy); }
+  body { font-family: var(--font-sans); -webkit-font-smoothing: antialiased; }
+  h1, h2 { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+  button, select, [role="button"] { cursor: pointer; }
+  button:disabled { cursor: not-allowed; }
+  :focus-visible { outline: 3px solid var(--color-cobalt); outline-offset: 2px; }
 }
 
-.leaflet-container {
-  background: #141c2e;
-  font-family: inherit;
+@layer components {
+  .field {
+    @apply mt-1.5 w-full rounded-xl border border-line bg-white px-3.5 py-2.5 text-base transition-colors hover:border-muted focus:border-cobalt focus:outline-none focus:ring-2 focus:ring-cobalt/25;
+  }
+}
+
+.leaflet-container { font-family: inherit; }
+/* The driver's pin glides to each new position instead of jumping. */
+.driver-pin { transition: transform 1s linear; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }

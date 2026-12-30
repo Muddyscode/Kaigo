@@ -1,35 +1,40 @@
 import enum
 from datetime import datetime
+from decimal import Decimal
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
+    CheckConstraint,
     DateTime,
     Enum,
     Float,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     String,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.db import Base
 
 
-class UserRole(str, enum.Enum):
+class UserRole(enum.StrEnum):
     ADMIN = "ADMIN"
     USER = "USER"
     DRIVER = "DRIVER"
 
 
-class FuelType(str, enum.Enum):
+class FuelType(enum.StrEnum):
     PETROL_PMS = "PETROL_PMS"
     DIESEL_AGO = "DIESEL_AGO"
 
 
-class OrderStatus(str, enum.Enum):
+class OrderStatus(enum.StrEnum):
     PENDING = "PENDING"
     PAID = "PAID"
     ACCEPTED = "ACCEPTED"
@@ -38,111 +43,170 @@ class OrderStatus(str, enum.Enum):
     CANCELLED = "CANCELLED"
 
 
+class PaymentStatus(enum.StrEnum):
+    INITIALIZED = "INITIALIZED"
+    SUCCEEDED = "SUCCEEDED"
+    FAILED = "FAILED"
+    # Money arrived that no order can use: a late, repeated or wrong-amount payment.
+    REFUND_DUE = "REFUND_DUE"
+
+
+class PaymentProvider(enum.StrEnum):
+    PAYSTACK = "PAYSTACK"
+    DEMO = "DEMO"
+
+
+def _created_at() -> Mapped[datetime]:
+    return mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+def _updated_at() -> Mapped[datetime]:
+    return mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
 class User(Base):
     __tablename__ = "users"
     __table_args__ = (UniqueConstraint("email", name="uq_user_email"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    name: Mapped[str] = mapped_column(String(100), nullable=False)
-    email: Mapped[str] = mapped_column(String(255), nullable=False, index=True)
-    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    name: Mapped[str] = mapped_column(String(100))
+    email: Mapped[str] = mapped_column(String(255), index=True)
+    # A new address waits here until its owner opens the link sent to it.
+    pending_email: Mapped[str | None] = mapped_column(String(255))
+    password_hash: Mapped[str] = mapped_column(String(255))
     role: Mapped[UserRole] = mapped_column(
-        Enum(UserRole, native_enum=False, length=16),
-        nullable=False,
-        default=UserRole.USER,
+        Enum(UserRole, native_enum=False, length=16), default=UserRole.USER
     )
-    phone: Mapped[str | None] = mapped_column(String(32), nullable=True)
-    is_verified: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
-    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
-    verification_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    verification_token_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    reset_token_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
-    reset_token_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
-    )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
-    )
-    last_login: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-
-    orders: Mapped[list["Order"]] = relationship(
-        back_populates="customer",
-        foreign_keys="Order.user_id",
-    )
-    driver_orders: Mapped[list["Order"]] = relationship(
-        back_populates="driver",
-        foreign_keys="Order.driver_id",
-    )
+    phone: Mapped[str | None] = mapped_column(String(32))
+    is_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    # Part of every login token. Adding one ends every login made before.
+    token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    verification_token_hash: Mapped[str | None] = mapped_column(String(64))
+    verification_token_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reset_token_hash: Mapped[str | None] = mapped_column(String(64))
+    reset_token_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _updated_at()
+    last_login: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Order(Base):
     __tablename__ = "orders"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
-    driver_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True, index=True)
-    fuel_type: Mapped[FuelType] = mapped_column(
-        Enum(FuelType, native_enum=False, length=32), nullable=False
-    )
-    quantity_liters: Mapped[float] = mapped_column(Numeric(12, 2), nullable=False)
-    price_per_liter_kobo: Mapped[int] = mapped_column(Integer, nullable=False)
-    total_kobo: Mapped[int] = mapped_column(Integer, nullable=False)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    driver_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
+    fuel_type: Mapped[FuelType] = mapped_column(Enum(FuelType, native_enum=False, length=32))
+    quantity_liters: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    price_per_liter_kobo: Mapped[int] = mapped_column(Integer)
+    total_kobo: Mapped[int] = mapped_column(BigInteger)
+    # Only services/order_state.py writes this column.
     status: Mapped[OrderStatus] = mapped_column(
-        Enum(OrderStatus, native_enum=False, length=16),
-        nullable=False,
-        default=OrderStatus.PENDING,
-        index=True,
+        Enum(OrderStatus, native_enum=False, length=16), default=OrderStatus.PENDING, index=True
     )
-    reference: Mapped[str | None] = mapped_column(String(100), unique=True, nullable=True)
-    scheduled_time: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
-    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    delivery_address: Mapped[str] = mapped_column(String(500), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
+    scheduled_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    delivery_address: Mapped[str] = mapped_column(String(500))
+    created_at: Mapped[datetime] = _created_at()
+    updated_at: Mapped[datetime] = _updated_at()
+
+    customer: Mapped[User] = relationship(foreign_keys=[user_id])
+    driver: Mapped[User | None] = relationship(foreign_keys=[driver_id])
+    location: Mapped["DriverLocation | None"] = relationship(cascade="all, delete-orphan")
+    events: Mapped[list["OrderEvent"]] = relationship(
+        cascade="all, delete-orphan", order_by="OrderEvent.id"
     )
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+    payments: Mapped[list["Payment"]] = relationship(
+        back_populates="order", cascade="all, delete-orphan", order_by="Payment.id"
     )
 
-    customer: Mapped[User] = relationship(foreign_keys=[user_id], back_populates="orders")
-    driver: Mapped[User | None] = relationship(foreign_keys=[driver_id], back_populates="driver_orders")
-    locations: Mapped[list["DriverLocation"]] = relationship(back_populates="order", cascade="all, delete-orphan")
+
+class OrderEvent(Base):
+    """One row per status change: what moved, when, and who did it."""
+
+    __tablename__ = "order_events"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), index=True)
+    from_status: Mapped[OrderStatus | None] = mapped_column(
+        Enum(OrderStatus, native_enum=False, length=16)
+    )
+    to_status: Mapped[OrderStatus] = mapped_column(Enum(OrderStatus, native_enum=False, length=16))
+    # Empty when the system acted, for example when an unpaid order expired.
+    actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    note: Mapped[str | None] = mapped_column(String(255))
+    created_at: Mapped[datetime] = _created_at()
+
+
+class Payment(Base):
+    """One row per attempt to pay, so opening checkout twice never loses a reference."""
+
+    __tablename__ = "payments"
+    __table_args__ = (
+        UniqueConstraint("reference", name="uq_payment_reference"),
+        # The database itself refuses to let one order be paid for twice.
+        Index(
+            "uq_payment_one_success_per_order",
+            "order_id",
+            unique=True,
+            postgresql_where=text("status = 'SUCCEEDED'"),
+            sqlite_where=text("status = 'SUCCEEDED'"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), index=True)
+    provider: Mapped[PaymentProvider] = mapped_column(
+        Enum(PaymentProvider, native_enum=False, length=16)
+    )
+    reference: Mapped[str] = mapped_column(String(100))
+    status: Mapped[PaymentStatus] = mapped_column(
+        Enum(PaymentStatus, native_enum=False, length=16), default=PaymentStatus.INITIALIZED
+    )
+    # What was asked for, then what the provider says really arrived.
+    amount_kobo: Mapped[int] = mapped_column(BigInteger)
+    received_kobo: Mapped[int | None] = mapped_column(BigInteger)
+    note: Mapped[str | None] = mapped_column(String(255))
+    settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _created_at()
+
+    order: Mapped[Order] = relationship(back_populates="payments")
 
 
 class FuelStock(Base):
     __tablename__ = "fuel_stock"
+    __table_args__ = (CheckConstraint("quantity_liters >= 0", name="ck_stock_not_negative"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     fuel_type: Mapped[FuelType] = mapped_column(
-        Enum(FuelType, native_enum=False, length=32), nullable=False, unique=True
+        Enum(FuelType, native_enum=False, length=32), unique=True
     )
-    quantity_liters: Mapped[float] = mapped_column(Numeric(14, 2), nullable=False, default=0)
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
-    )
+    quantity_liters: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=0)
+    updated_at: Mapped[datetime] = _updated_at()
 
 
 class AdminActionLog(Base):
     __tablename__ = "admin_action_logs"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    admin_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
-    action: Mapped[str] = mapped_column(String(255), nullable=False)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), nullable=False
-    )
+    admin_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    action: Mapped[str] = mapped_column(String(255))
+    created_at: Mapped[datetime] = _created_at()
+
+    admin: Mapped[User] = relationship()
 
 
 class DriverLocation(Base):
+    """The driver's latest position for an order. Each update replaces the last."""
+
     __tablename__ = "driver_locations"
+    __table_args__ = (UniqueConstraint("order_id", name="uq_location_order"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
-    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), nullable=False, index=True)
-    latitude: Mapped[float] = mapped_column(Float, nullable=False)
-    longitude: Mapped[float] = mapped_column(Float, nullable=False)
-    updated_at: Mapped[datetime] = mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
-    )
-
-    order: Mapped[Order] = relationship(back_populates="locations")
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"))
+    latitude: Mapped[float] = mapped_column(Float)
+    longitude: Mapped[float] = mapped_column(Float)
+    updated_at: Mapped[datetime] = _updated_at()
