@@ -51,7 +51,7 @@ export function DemoSignIn({ onDark = false }: { onDark?: boolean }) {
                 <Icon name="arrow" size={16} className="transition-transform group-hover:translate-x-1" />
               )}
             </span>
-            <span className={`mt-1 block text-sm ${onDark ? "text-white/70" : "text-muted"}`}>{does}</span>
+            <span className={`mt-1 block text-sm ${onDark ? "text-white/70" : "text-muted sm:hidden"}`}>{does}</span>
           </button>
         ))}
       </div>
@@ -67,8 +67,8 @@ export function DemoBar() {
   if (!available || !user) return null;
   return (
     <div className="bg-navy text-white">
-      <div className="mx-auto flex max-w-5xl items-center gap-x-3 overflow-x-auto px-5 py-2 text-sm">
-        <span className="shrink-0 text-white/70">Demo as</span>
+      <div className="mx-auto flex max-w-5xl items-center gap-x-1 overflow-x-auto px-5 py-2 sm:gap-x-3 text-sm">
+        <span className="shrink-0 pr-1 text-white/70">Demo<span className="max-sm:hidden"> as</span></span>
         {[...PEOPLE, SECOND_DRIVER].map(({ email, name }) => (
           <button
             key={email}

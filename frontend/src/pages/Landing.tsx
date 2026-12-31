@@ -151,7 +151,7 @@ export function Landing() {
         </section>
 
         <section className="bg-[#ff7a00]">
-          <div className="mx-auto grid max-w-6xl items-center md:grid-cols-2">
+          <div className="flex flex-col md:flex-row-reverse md:items-center md:justify-end md:gap-12">
             <div className="px-5 pt-14 md:py-20">
               <h2 className="text-3xl md:text-5xl">Running a site?</h2>
               <p className="mt-4 max-w-sm text-lg">
@@ -161,7 +161,8 @@ export function Landing() {
                 Order in bulk <Icon name="arrow" />
               </Link>
             </div>
-            <img src={container} alt="A Kaigo container hanging from a crane" width={1000} height={1000} loading="lazy" className="aspect-square w-full object-cover md:mask-l-from-85%" />
+            {/* Its left edge is cut in the picture, so it always hangs in from the side of the screen. */}
+            <img src={container} alt="A Kaigo container hanging from a crane" width={1000} height={1000} loading="lazy" className="aspect-square w-full mask-r-from-94% md:w-[min(52vw,44rem)]" />
           </div>
         </section>
       </main>

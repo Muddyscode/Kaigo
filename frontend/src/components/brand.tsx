@@ -119,8 +119,8 @@ export function FuelPicture({ fuel, className = "" }: { fuel: FuelType; classNam
       <rect x="46" y="132" width="136" height="104" rx="4" fill={`url(#${id}label)`} />
       <path transform="translate(60 148) scale(.09)" fill="#2169cc" d={MARK} />
       <g fill="var(--color-crystal)" fontFamily="var(--font-display)">
-        <text x="102" y="192" fontSize="22" fontWeight="800">Kaigo</text>
-        <text x="103" y="206" fontSize="8.5" fontWeight="700" letterSpacing="3.4">ENERGY</text>
+        <text x="102" y="190" fontSize="16" fontWeight="800" textLength="68" lengthAdjust="spacingAndGlyphs">Kaigo</text>
+        <text x="103" y="204" fontSize="8" fontWeight="700" textLength="66">ENERGY</text>
       </g>
     </svg>
   );

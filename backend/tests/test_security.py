@@ -2,9 +2,10 @@ import pytest
 from pydantic import ValidationError
 from sqlalchemy import text
 
-from backend.app.core.config import Settings
+from backend.app.core.config import Settings, settings
 from backend.app.core.limiter import limiter
 from backend.app.db import engine
+from backend.tests.conftest import PASSWORD
 
 
 @pytest.fixture
@@ -53,7 +54,8 @@ def test_demo_mode_is_off_unless_asked_for(monkeypatch):
     assert Settings(_env_file=None).DEMO_MODE is False
 
 
-async def test_both_login_routes_share_one_limit(client, customer, limits_on):
+async def test_both_login_routes_share_one_limit(client, customer, limits_on, monkeypatch):
+    monkeypatch.setattr(settings, "DEMO_MODE", False)
     codes = []
     for _ in range(6):
         body = {"email": customer.email, "password": "wrong"}
@@ -61,6 +63,12 @@ async def test_both_login_routes_share_one_limit(client, customer, limits_on):
         form = {"username": customer.email, "password": "wrong"}
         codes.append((await client.post("/api/v1/auth/login-form", data=form)).status_code)
     assert codes == [400] * 10 + [429] * 2
+
+
+async def test_demo_visitor_can_keep_switching_accounts(client, customer, limits_on):
+    body = {"email": customer.email, "password": PASSWORD}
+    codes = {(await client.post("/api/v1/auth/login", json=body)).status_code for _ in range(20)}
+    assert codes == {200}
 
 
 async def test_reset_password_is_limited(client, limits_on):
