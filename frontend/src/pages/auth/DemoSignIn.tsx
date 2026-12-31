@@ -48,7 +48,7 @@ export function DemoSignIn({ onDark = false }: { onDark?: boolean }) {
               {signIn.isPending && signIn.variables === email ? (
                 <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
               ) : (
-                <Icon name="arrow" size={16} className="transition-transform group-hover:translate-x-1" />
+                <Icon name="arrow" size={16} className={`transition-transform group-hover:translate-x-1 ${onDark ? "" : "sm:hidden"}`} />
               )}
             </span>
             <span className={`mt-1 block text-sm ${onDark ? "text-white/70" : "text-muted sm:hidden"}`}>{does}</span>
