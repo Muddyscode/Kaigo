@@ -25,8 +25,8 @@ export function amount(quantity: number, unit: string): string {
   return `${quantity.toLocaleString("en-NG")} ${unit}`;
 }
 
-/** "a liter" reads better than "per L". */
-export const EACH: Record<string, string> = { L: "a liter", kg: "a kilo" };
+/** "a litre" reads better than "per L". */
+export const EACH: Record<string, string> = { L: "a litre", kg: "a kilo" };
 
 export function when(iso: string): string {
   return new Date(iso).toLocaleString("en-NG", {

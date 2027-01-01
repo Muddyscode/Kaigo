@@ -53,7 +53,7 @@ export function Presets({ unit, quantity, choose }: { unit: string; quantity: nu
   );
 }
 
-/** What the fuel turns into. Nobody wants liters. */
+/** What the fuel turns into. Nobody wants litres. */
 export function useLight(fuel: FuelType, quantity: number, use: string) {
   const chosen = useOf(fuel, use);
   const { each } = USES[fuel];

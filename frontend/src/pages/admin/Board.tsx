@@ -4,7 +4,7 @@ import { api, type FuelType, type Order, type OrderStatus } from "../../api/clie
 import { Assign } from "../../components/Assign";
 import { LIGHT, OrderRow } from "../../components/OrderRow";
 import { Gauge } from "../../components/brand";
-import { House } from "../../components/street";
+import { House, MiniTruck } from "../../components/street";
 import { Card, Waiting } from "../../components/ui";
 import { FUEL, STATUS, amount, dueAt, naira, when } from "../../lib/format";
 
@@ -63,9 +63,9 @@ export function AdminBoard() {
         </ul>
         <div className="h-1.5 bg-[#26365c]" />
         <ul className="flex flex-wrap gap-x-6 gap-y-1 px-6 py-4 text-sm text-white/75">
-          <li className="flex items-center gap-2"><span className="size-2.5 rounded-full border border-white/50" /> Still dark</li>
-          <li className="flex items-center gap-2"><span className="size-2.5 animate-live rounded-full bg-bulb" /> Fuel on the way</li>
-          <li className="flex items-center gap-2"><span className="size-2.5 rounded-full bg-bulb" /> Has light</li>
+          <li className="flex items-center gap-2"><span className="size-3 border border-white/60" /> Still dark</li>
+          <li className="flex items-center gap-2"><MiniTruck className="w-7" /> Fuel on the way</li>
+          <li className="flex items-center gap-2"><span className="size-3 bg-bulb" /> Has light</li>
         </ul>
       </section>
 

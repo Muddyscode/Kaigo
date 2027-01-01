@@ -1,6 +1,6 @@
 import type { FuelType } from "../api/client";
 
-/** What people here run, and roughly what it burns: liters an hour at a normal load, or kilos a day.
+/** What people here run, and roughly what it burns: litres an hour at a normal load, or kilos a day.
  *  Petrol and diesel: calculators.ng generator table. Gas: fahmanenergy.com for two hours of cooking. */
 type Use = { id: string; name: string; size: string; burns: number };
 

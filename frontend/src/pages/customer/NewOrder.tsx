@@ -148,7 +148,7 @@ export function NewOrder() {
             <div className="flex flex-wrap items-end gap-3">
               <div className="w-28">
                 <Field
-                  label={chosen.unit === "kg" ? "Kilos" : "Liters"}
+                  label={chosen.unit === "kg" ? "Kilos" : "Litres"}
                   type="number"
                   inputMode="decimal"
                   min={1}

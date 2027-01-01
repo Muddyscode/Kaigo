@@ -359,11 +359,27 @@ export function Flats({ lit, className = "" }: { lit: number; className?: string
   );
 }
 
-/** One small building for one order: dark while it waits, blinking while fuel is on the way, lit
- *  after. An order always gets the same one, so the admin's street keeps its shape. */
+/** The delivery truck, small enough for a list. White and orange, since yellow only ever means light. */
+export function MiniTruck(size: { className?: string; x?: number; y?: number; width?: number; height?: number }) {
+  return (
+    <svg viewBox="0 0 40 22" aria-hidden="true" {...size}>
+      <rect x="1" y="3" width="24" height="13" rx="4" fill="#f4f4f6" />
+      <path d="M26 5h7l6 6v5H26z" fill="#ff6b00" />
+      <path d="M30 7.5h2.5l3 3.5H30z" fill="#0d1e3f" />
+      <g fill="#0b1224" stroke="#f4f4f6" strokeWidth="1.6">
+        <circle cx="8" cy="18" r="3" />
+        <circle cx="17" cy="18" r="3" />
+        <circle cx="32" cy="18" r="3" />
+      </g>
+    </svg>
+  );
+}
+
+/** One small building for one order: dark while it waits, with the truck outside while fuel is on
+ *  the way, lit after. An order always gets the same one, so the admin's street keeps its shape. */
 export function House({ id, state, className = "" }: { id: number; state: "dark" | "coming" | "lit"; className?: string }) {
   return (
-    <svg viewBox="0 0 64 82" preserveAspectRatio="xMidYMax meet" className={`scene ${state === "coming" ? "coming" : ""} ${className}`} data-on={state !== "dark"} aria-hidden="true">
+    <svg viewBox="0 0 64 82" preserveAspectRatio="xMidYMax meet" className={`scene ${className}`} data-on={state === "lit"} aria-hidden="true">
       {id % 3 === 0 && (
         <>
           <path d="M3 50L32 30l29 20z" fill="#5a3327" />
@@ -398,6 +414,7 @@ export function House({ id, state, className = "" }: { id: number; state: "dark"
           ))}
         </>
       )}
+      {state === "coming" && <MiniTruck x={6} y={54} width={51} height={28} />}
     </svg>
   );
 }
