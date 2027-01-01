@@ -17,7 +17,7 @@ async function shot(page: Page, name: string) {
   await page.waitForTimeout(900); // let the entrance animations finish
   const tooWide = await page.evaluate(() => document.body.scrollWidth - innerWidth);
   expect(tooWide, `${name} scrolls sideways`).toBeLessThanOrEqual(0);
-  await page.screenshot({ path: `e2e/shots/${name}.png`, fullPage: true });
+  await page.screenshot({ path: `e2e/shots/${name}.png`, fullPage: true, animations: "disabled" });
 }
 
 /** Everyone gets their own browser profile, as they would have their own device. */
@@ -69,7 +69,6 @@ test("an order from first press to delivered", async ({ browser, page: visitor }
   await expect(customer.getByText("₦55,750")).toBeVisible();
   await shot(customer, "order-phone");
   await customer.setViewportSize(LAPTOP);
-  await customer.waitForTimeout(2500); // let the windows come on
   await shot(customer, "order-laptop");
   await customer.setViewportSize(PHONE);
 
