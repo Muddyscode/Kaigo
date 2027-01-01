@@ -51,7 +51,7 @@ export function Landing() {
           <section className="pt-4 md:pt-14">
             <h1 className="sr-only">Kaigo. Never run out of power again.</h1>
             <p aria-hidden="true" className="grid font-display text-[min(3.1rem,12.6vw)] leading-[0.95] font-extrabold tracking-tight md:text-6xl lg:text-7xl">
-              <span className={`col-start-1 row-start-1 transition duration-300 ${on ? "translate-y-2 opacity-0" : ""}`}>They've taken light.</span>
+              <span className={`col-start-1 row-start-1 transition duration-300 ${on ? "translate-y-2 opacity-0" : ""}`}>They've taken light again.</span>
               <span className={`col-start-1 row-start-1 transition duration-300 ${on ? "" : "-translate-y-2 opacity-0"}`}>
                 Up <span className="text-neon">Kaigo!</span>
                 <br />
@@ -118,7 +118,7 @@ export function Landing() {
       {/* The blues are the truck picture's own, so the picture has no visible border. */}
       <section className="overflow-hidden bg-[#002d94] text-white">
         <div className="mx-auto max-w-6xl px-5 pt-16 pb-6 text-center md:pt-24">
-          <h2 className="mx-auto max-w-3xl text-4xl leading-none font-extrabold md:text-7xl">Never run out of power again</h2>
+          <h2 className="text-4xl leading-none font-extrabold md:text-7xl">Never run out <br className="max-md:hidden" />of power again</h2>
           <Link to={user && user.role !== "USER" ? mine! : "/order"} className={`${buttonLook("go")} group mt-8`}>
             {user && user.role !== "USER" ? "Go to my account" : "Start an order"} <Icon name="arrow" className="transition-transform group-hover:translate-x-1" />
           </Link>
