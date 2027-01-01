@@ -256,13 +256,13 @@ export function Street({ on }: { on: boolean }) {
 }
 
 const STOPS: Record<OrderStatus, number> = {
-  PENDING: 8,
-  PAID: 8,
-  ACCEPTED: 46,
+  PENDING: 30,
+  PAID: 30,
+  ACCEPTED: 64,
   IN_PROGRESS: 176,
   DELIVERED: 232,
-  UNDELIVERED: 8,
-  CANCELLED: 8,
+  UNDELIVERED: 30,
+  CANCELLED: 30,
 };
 
 /** One order, from the filling station to the gate. The light follows it home. */
@@ -285,10 +285,10 @@ export function Trip({ status, className = "" }: { status: OrderStatus; classNam
         <path d="M0 84h132v20H0z" fill="#0047ab" />
         <path d="M0 101h132v4H0z" fill="#39ff14" />
         <text x="14" y="98" fontSize="12" fontWeight="800" fill="#f4f4f6" fontFamily="var(--font-display)">Kaigo</text>
-        <path d="M22 104v106M116 104v106" stroke="#2b3d63" strokeWidth="6" />
+        <path d="M30 104v106M116 104v106" stroke="#2b3d63" strokeWidth="6" />
         <path className="canopy" d="M26 106h86l22 104H4z" />
-        <rect x="40" y="164" width="22" height="46" rx="2" fill="#f4f4f6" />
-        <rect x="44" y="170" width="14" height="11" fill="#0d1e3f" />
+        <rect x="3" y="164" width="22" height="46" rx="2" fill="#f4f4f6" />
+        <rect x="7" y="170" width="14" height="11" fill="#0d1e3f" />
       </g>
 
       {[176, 236, 296].map((x, n) => (

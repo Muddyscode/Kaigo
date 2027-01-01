@@ -143,9 +143,7 @@ async def stage(db: AsyncSession) -> None:
             status=OrderStatus(status),
             delivery_address=address,
             created_at=placed_at,
-            delivered_at=placed_at + timedelta(minutes=48)
-            if road[-1] is OrderStatus.DELIVERED
-            else None,
+            delivered_at=delivered if OrderStatus.DELIVERED in road else None,
         )
         order.events = [
             OrderEvent(

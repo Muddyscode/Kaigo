@@ -25,7 +25,7 @@ export function SignIn() {
       {demo && (
         <div className="mb-6 border-b border-line pb-6">
           <p className="mb-3 font-medium">Look around with one press</p>
-          <DemoSignIn />
+          <DemoSignIn narrow />
         </div>
       )}
       <form onSubmit={submit(signIn.mutate)} className="space-y-4">

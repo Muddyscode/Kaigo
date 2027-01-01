@@ -64,10 +64,10 @@ export function Landing() {
               <p className="max-w-32 text-sm text-white/70">{on ? "Everybody's fan is turning." : "Flip the changeover."}</p>
             </div>
           </section>
-          <div className="order-last -mt-10 pb-10 md:order-none md:mt-4 md:mb-36 md:pb-0">
+          <div className="order-last -mt-10 pb-10 md:order-none md:mt-4 md:mb-60 md:pb-0">
             <QuickOrder wake={() => light(true)} />
           </div>
-          <div className="pointer-events-none -mx-5 mt-4 h-64 md:absolute md:inset-x-[calc(50%-50vw)] md:bottom-0 md:-z-10 md:mx-0 md:h-[21rem]">
+          <div className="pointer-events-none -mx-5 -mt-4 h-60 md:mt-0 md:absolute md:inset-x-[calc(50%-50vw)] md:bottom-0 md:-z-10 md:mx-0 md:h-[21rem]">
             <Street on={on} />
           </div>
         </div>
@@ -104,7 +104,7 @@ export function Landing() {
             </span>
           </Link>
           <Link to="/order?fuel=DIESEL_AGO&quantity=5000" className="group relative flex h-96 items-start overflow-hidden rounded-3xl bg-[#ff8000] text-navy">
-            <img src={container} alt="A Kaigo container hanging from a crane" width={1000} height={1000} loading="lazy" className="absolute inset-x-0 bottom-0 w-full origin-top transition-transform duration-700 ease-out group-hover:rotate-1" />
+            <img src={container} alt="A Kaigo container hanging from a crane" width={1000} height={1000} loading="lazy" className="absolute inset-x-0 -bottom-6 w-full origin-top transition-transform duration-700 ease-out group-hover:rotate-1" />
             <span className="relative w-full bg-linear-to-b from-[#ff8000] from-60% to-transparent p-6 pb-10">
               <span className="block font-display text-2xl font-bold">Running a site?</span>
               <span className="mt-1 flex items-center gap-2">
@@ -115,14 +115,16 @@ export function Landing() {
         </section>
       </main>
 
-      {/* The blue is the edge of the truck picture, so it has no visible border. */}
-      <section className="overflow-hidden bg-[#002c9b] text-white">
-        <div className="mx-auto max-w-6xl px-5 pt-16 text-center md:pt-24">
+      {/* The blues are the truck picture's own, so the picture has no visible border. */}
+      <section className="overflow-hidden bg-[#002d94] text-white">
+        <div className="mx-auto max-w-6xl px-5 pt-16 pb-6 text-center md:pt-24">
           <h2 className="mx-auto max-w-3xl text-4xl leading-none font-extrabold md:text-7xl">Never run out of power again</h2>
           <Link to={user && user.role !== "USER" ? mine! : "/order"} className={`${buttonLook("go")} group mt-8`}>
             {user && user.role !== "USER" ? "Go to my account" : "Start an order"} <Icon name="arrow" className="transition-transform group-hover:translate-x-1" />
           </Link>
-          <img src={truck} alt="A Kaigo truck in cobalt and orange" width={1200} height={468} loading="lazy" className="drive-by mx-auto mt-6 w-full max-w-4xl" />
+        </div>
+        <div className="bg-linear-to-b from-[#002d94] to-[#003ca4]">
+          <img src={truck} alt="A Kaigo truck in cobalt and orange" width={1200} height={468} loading="lazy" className="drive-by mx-auto w-full max-w-4xl" />
         </div>
       </section>
 

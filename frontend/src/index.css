@@ -145,7 +145,7 @@
 
 /* The truck drives in with the scroll, where the browser can tie the two. */
 @supports (animation-timeline: view()) {
-  .drive-by { animation: drive-by linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+  .drive-by { animation: drive-by linear both; animation-timeline: view(); animation-range: cover 0% cover 34%; }
   @keyframes drive-by { from { transform: translateX(-60%); } }
 }
 

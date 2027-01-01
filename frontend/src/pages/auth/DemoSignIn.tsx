@@ -25,7 +25,7 @@ function useDemoSignIn() {
 }
 
 /** One press per demo account. The API only hands out the password in demo mode. */
-export function DemoSignIn({ onDark = false }: { onDark?: boolean }) {
+export function DemoSignIn({ onDark = false, narrow = false }: { onDark?: boolean; narrow?: boolean }) {
   const { available, signIn } = useDemoSignIn();
   if (!available) return null;
 
@@ -48,10 +48,10 @@ export function DemoSignIn({ onDark = false }: { onDark?: boolean }) {
               {signIn.isPending && signIn.variables === email ? (
                 <span className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
               ) : (
-                <Icon name="arrow" size={16} className={`transition-transform group-hover:translate-x-1 ${onDark ? "" : "sm:hidden"}`} />
+                <Icon name="arrow" size={16} className={`transition-transform group-hover:translate-x-1 ${narrow ? "sm:hidden" : ""}`} />
               )}
             </span>
-            <span className={`mt-1 block text-sm ${onDark ? "text-white/70" : "text-muted sm:hidden"}`}>{does}</span>
+            <span className={`mt-1 block text-sm ${onDark ? "text-white/70" : "text-muted"} ${narrow ? "sm:hidden" : ""}`}>{does}</span>
           </button>
         ))}
       </div>
