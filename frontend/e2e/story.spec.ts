@@ -69,6 +69,7 @@ test("an order from first press to delivered", async ({ browser, page: visitor }
   await expect(customer.getByText("₦55,750")).toBeVisible();
   await shot(customer, "order-phone");
   await customer.setViewportSize(LAPTOP);
+  await customer.waitForTimeout(2500); // let the windows come on
   await shot(customer, "order-laptop");
   await customer.setViewportSize(PHONE);
 
