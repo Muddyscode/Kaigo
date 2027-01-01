@@ -1,7 +1,9 @@
+.git
 **/node_modules
 **/dist
 **/__pycache__
-**/.venv
-*.db
+**/*.db
 .env
-.git
+.venv
+frontend/e2e/shots
+backend/tests

@@ -10,4 +10,4 @@ Phone = Annotated[
     str, StringConstraints(strip_whitespace=True, pattern=r"^\+?[0-9 ()-]{7,20}$", max_length=32)
 ]
 # Exact in Python and in the database, a plain number in JSON.
-Liters = Annotated[Decimal, PlainSerializer(float, return_type=float, when_used="json")]
+Quantity = Annotated[Decimal, PlainSerializer(float, return_type=float, when_used="json")]

@@ -16,8 +16,9 @@ from backend.app.core.security import (
     verify_password,
 )
 from backend.app.models import AdminActionLog, User, UserRole
+from backend.app.services.demo import refuse_if_shared
 from backend.app.services.notifications import send_email
-from backend.app.services.orders import as_utc, release_jobs_of
+from backend.app.services.orders import release_jobs_of
 
 # FOR NO KEY UPDATE. A plain FOR UPDATE would also block every insert that points at the user
 # (a new order event, a log line), and could deadlock with a driver being assigned.
@@ -87,7 +88,7 @@ async def verify_email(db: AsyncSession, token: str) -> None:
     )
     user = (await db.execute(stmt)).scalar_one_or_none()
     expires = user.verification_token_expires_at if user else None
-    if user is None or expires is None or as_utc(expires) < datetime.now(UTC):
+    if user is None or expires is None or expires < datetime.now(UTC):
         raise InvalidRequest("Invalid or expired verification link")
     if user.pending_email:
         user.email, user.pending_email = user.pending_email, None
@@ -138,7 +139,7 @@ async def reset_password(db: AsyncSession, token: str, new_password: str) -> Non
     )
     user = (await db.execute(stmt)).scalar_one_or_none()
     expires = user.reset_token_expires_at if user else None
-    if user is None or expires is None or as_utc(expires) < datetime.now(UTC):
+    if user is None or expires is None or expires < datetime.now(UTC):
         raise InvalidRequest("Invalid or expired reset link")
     await _set_password(user, new_password)
     user.reset_token_hash = None
@@ -153,6 +154,7 @@ async def update_profile(
     email only replaces the old one after its owner opens the link sent to it."""
     if not changes:
         raise InvalidRequest("No update fields provided")
+    refuse_if_shared(user)
     needs_password = {"email", "password"} & changes.keys()
     if needs_password and not await verify_password(current_password or "", user.password_hash):
         raise Forbidden("Enter your current password to change your email or password")
@@ -212,6 +214,7 @@ async def deactivate(db: AsyncSession, admin: User, user_id: int) -> User:
     user = await db.get(User, user_id, with_for_update=LOCK_USER, populate_existing=True)
     if user is None:
         raise NotFound("User not found")
+    refuse_if_shared(user)
     user.is_active = False
     user.token_version += 1
     db.add(AdminActionLog(admin_id=admin.id, action=f"Switched off user {user_id}"))

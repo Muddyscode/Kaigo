@@ -1,12 +1,13 @@
 export type Role = "ADMIN" | "USER" | "DRIVER";
-export type FuelType = "PETROL_PMS" | "DIESEL_AGO";
+export type FuelType = "PETROL_PMS" | "DIESEL_AGO" | "GAS_LPG";
 export type OrderStatus =
   | "PENDING"
   | "PAID"
   | "ACCEPTED"
   | "IN_PROGRESS"
   | "DELIVERED"
-  | "CANCELLED";
+  | "CANCELLED"
+  | "UNDELIVERED";
 
 export type User = {
   id: number;
@@ -22,11 +23,13 @@ export type Order = {
   id: number;
   status: OrderStatus;
   fuel_type: FuelType;
-  quantity_liters: number;
-  price_per_liter_kobo: number;
+  quantity: number;
+  unit: string;
+  unit_price_kobo: number;
   total_kobo: number;
   delivery_address: string;
-  scheduled_time: string;
+  /** Null means as soon as possible. */
+  scheduled_time: string | null;
   delivered_at: string | null;
   created_at: string;
   driver_id: number | null;
@@ -39,14 +42,17 @@ export type Order = {
 
 export type OrderDetail = Order & {
   history: { to_status: OrderStatus; note: string | null; created_at: string }[];
+  failed_deliveries: { reason: string; created_at: string }[];
   refund_due_kobo: number;
+  refunded_kobo: number;
 };
 
 export type CatalogItem = {
   fuel_type: FuelType;
   label: string;
-  price_per_liter_kobo: number;
-  quantity_available_liters: number;
+  unit: string;
+  unit_price_kobo: number;
+  quantity_available: number;
 };
 
 export type Config = {
@@ -106,6 +112,7 @@ export async function api<T>(path: string, method = "GET", body?: unknown): Prom
   } catch {
     throw new ApiError("Can't reach Kaigo. Check your connection.", 0);
   }
+  if (response.status === 204) return undefined as T;
   if (response.ok) return response.json();
   if (response.status === 401 && token) session.onExpired();
   if (response.status === 429) {

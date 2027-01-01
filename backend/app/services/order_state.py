@@ -21,9 +21,16 @@ ALLOWED: dict[OrderStatus, set[OrderStatus]] = {
     OrderStatus.PAID: {OrderStatus.ACCEPTED},
     # Back to PAID when the driver says no or an admin takes the job away.
     OrderStatus.ACCEPTED: {OrderStatus.IN_PROGRESS, OrderStatus.PAID},
-    OrderStatus.IN_PROGRESS: {OrderStatus.DELIVERED, OrderStatus.PAID},
+    # After a failed delivery: ACCEPTED by a second driver, or UNDELIVERED when that was the last.
+    OrderStatus.IN_PROGRESS: {
+        OrderStatus.DELIVERED,
+        OrderStatus.PAID,
+        OrderStatus.ACCEPTED,
+        OrderStatus.UNDELIVERED,
+    },
     OrderStatus.DELIVERED: set(),
     OrderStatus.CANCELLED: set(),
+    OrderStatus.UNDELIVERED: set(),
 }
 
 

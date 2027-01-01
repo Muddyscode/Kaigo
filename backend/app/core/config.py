@@ -3,8 +3,9 @@ import secrets
 from decimal import Decimal
 from functools import cached_property
 from typing import Literal
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
-from pydantic import model_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 logger = logging.getLogger(__name__)
@@ -31,16 +32,24 @@ class Settings(BaseSettings):
     BCRYPT_ROUNDS: int = 12
 
     FRONTEND_ORIGIN: str = "http://localhost:5173"
+    # Folder with the built web app. When set, this process serves it too.
+    WEB_DIR: str = ""
+    # How many proxies of the host stand in front of this process, usually 1. Login limits then
+    # read the visitor's address from what the outermost one added, which visitors cannot fake.
+    PROXY_HOPS: int = 0
 
     # Simulated payments, instant email verification and the seeded demo accounts.
     DEMO_MODE: bool = False
     SEED_PASSWORD: str = "KaigoDev1!"
+    # Whatever visitors leave behind in demo mode is removed after this long.
+    DEMO_KEEP_HOURS: int = 24
 
     ORDER_EXPIRY_MINUTES: int = 30
-    MIN_ORDER_LITERS: Decimal = Decimal("1")
-    MAX_ORDER_LITERS: Decimal = Decimal("50000")
+    MIN_ORDER_QUANTITY: Decimal = Decimal("1")
+    MAX_ORDER_QUANTITY: Decimal = Decimal("50000")
     PETROL_PRICE_KOBO: int = 86700
     DIESEL_PRICE_KOBO: int = 111500
+    GAS_PRICE_KOBO: int = 150000
 
     PAYSTACK_SECRET_KEY: str = ""
     # Dashboard signing secret (whsec_...). When set, only Paystack-Signature is accepted.
@@ -52,6 +61,23 @@ class Settings(BaseSettings):
     SMTP_USERNAME: str = ""
     SMTP_PASSWORD: str = ""
     SMTP_FROM_EMAIL: str = "kaigo@localhost"
+
+    @field_validator("DATABASE_URL")
+    @classmethod
+    def _use_async_driver(cls, url: str) -> str:
+        """Hosts hand out `postgres://...?sslmode=require`. The async driver spells both its own
+        way, so an address can be pasted in exactly as the host shows it."""
+        parts = urlsplit(url)
+        if parts.scheme not in ("postgres", "postgresql"):
+            return url
+        renamed = {"sslmode": "ssl"}
+        # Only libpq knows channel_binding; asyncpg refuses to start when it sees it.
+        query = [
+            (renamed.get(name, name), value)
+            for name, value in parse_qsl(parts.query)
+            if name != "channel_binding"
+        ]
+        return parts._replace(scheme="postgresql+asyncpg", query=urlencode(query)).geturl()
 
     @model_validator(mode="after")
     def _require_private_secret(self) -> "Settings":

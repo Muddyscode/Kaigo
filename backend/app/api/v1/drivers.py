@@ -3,8 +3,8 @@ from fastapi import APIRouter
 from backend.app.api.v1.serializers import order_to_detail, order_to_public
 from backend.app.core.deps import DbSession, DriverUser
 from backend.app.models import Order
-from backend.app.schemas.order import LocationUpdate, OrderDetail, OrderPublic
-from backend.app.services import orders
+from backend.app.schemas.order import DeliveryProblem, LocationUpdate, OrderDetail, OrderPublic
+from backend.app.services import failed_delivery, orders
 from backend.app.services.tracking import record_location
 
 router = APIRouter(prefix="/drivers", tags=["drivers"])
@@ -31,6 +31,13 @@ async def reject(order_id: int, driver: DriverUser, db: DbSession):
 @router.post("/orders/{order_id}/deliver", response_model=OrderDetail)
 async def deliver(order_id: int, driver: DriverUser, db: DbSession):
     return order_to_detail(await orders.deliver_job(db, driver, order_id), driver)
+
+
+@router.post("/orders/{order_id}/fail", status_code=204)
+async def fail(order_id: int, payload: DeliveryProblem, driver: DriverUser, db: DbSession):
+    """The driver is bringing the order back. A second driver tries, then the customer is
+    refunded. Answers with nothing, because the order is no longer this driver's to see."""
+    await failed_delivery.report(db, driver, order_id, payload.reason)
 
 
 @router.post("/orders/{order_id}/location", response_model=OrderPublic)

@@ -3,7 +3,7 @@ import { api, type User } from "../../api/client";
 import { OrderList } from "../../components/OrderList";
 import { OrderRow } from "../../components/OrderRow";
 import { Button, Card, Heading, Problem } from "../../components/ui";
-import { naira, when } from "../../lib/format";
+import { deliverBy, naira } from "../../lib/format";
 
 export function AdminOrders() {
   const users = useQuery({ queryKey: ["users"], queryFn: () => api<User[]>("/admin/users") });
@@ -23,7 +23,7 @@ export function AdminOrders() {
           <Card key={order.id} className="p-4">
             <OrderRow
               order={order}
-              detail={`${naira(order.total_kobo)} from ${order.customer_name}, ${when(order.scheduled_time)}, ${order.delivery_address}`}
+              detail={`${naira(order.total_kobo)} from ${order.customer_name}, ${deliverBy(order)}, ${order.delivery_address}`}
             >
               {order.status === "PAID" && (
                 <select

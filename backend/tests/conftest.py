@@ -31,7 +31,7 @@ from backend.app.services import notifications
 
 PASSWORD = "KaigoDev1!"
 PASSWORD_HASH = _hash(PASSWORD)
-STARTING_LITERS = Decimal("10000")
+STARTING_QUANTITY = Decimal("10000")
 
 on_postgres = settings.DATABASE_URL.startswith("postgresql")
 
@@ -42,7 +42,7 @@ async def _schema():
         await conn.run_sync(Base.metadata.drop_all)
         await conn.run_sync(Base.metadata.create_all)
     async with SessionLocal() as db:
-        db.add_all(FuelStock(fuel_type=f, quantity_liters=STARTING_LITERS) for f in FuelType)
+        db.add_all(FuelStock(fuel_type=f, quantity=STARTING_QUANTITY) for f in FuelType)
         await db.commit()
     yield
     await notifications.drain()
@@ -58,7 +58,7 @@ async def client():
 def outbox(monkeypatch):
     """Every email the app sends, as (address, subject, body)."""
     sent: list[tuple[str, str, str]] = []
-    for module in ("accounts", "orders", "payments"):
+    for module in ("accounts", "failed_delivery", "orders", "payments"):
         monkeypatch.setattr(
             f"backend.app.services.{module}.send_email", lambda *email: sent.append(email)
         )
@@ -108,7 +108,7 @@ def future_schedule() -> str:
 def order_body(**overrides) -> dict:
     return {
         "fuel_type": "PETROL_PMS",
-        "quantity_liters": 20,
+        "quantity": 20,
         "delivery_address": "12 Admiralty Way, Lekki Phase 1",
         "scheduled_time": future_schedule(),
     } | overrides
@@ -121,6 +121,9 @@ class Shop:
         self.client, self.driver_id = client, driver.id
         self._people = {"customer": customer, "driver": driver, "admin": admin}
         self._headers: dict[str, dict[str, str]] = {}
+
+    def add(self, who: str, person: User) -> None:
+        self._people[who] = person
 
     async def as_(self, who: str) -> dict[str, str]:
         if who not in self._headers:
@@ -150,6 +153,15 @@ class Shop:
         assert response.status_code == 200, response.text
         return order_id
 
+    async def started_order(self) -> int:
+        order_id = await self.assigned_order()
+        response = await self.post("driver", f"/drivers/orders/{order_id}/start")
+        assert response.status_code == 200, response.text
+        return order_id
+
+    async def fail(self, who: str, order_id: int, reason: str = "Nobody was there"):
+        return await self.post(who, f"/drivers/orders/{order_id}/fail", json={"reason": reason})
+
     async def assign(self, order_id: int, driver_id: int | None = None):
         return await self.post(
             "admin", f"/admin/orders/{order_id}/assign/{driver_id or self.driver_id}"
@@ -162,6 +174,14 @@ class Shop:
 @pytest.fixture
 def shop(client, customer, driver, admin):
     return Shop(client, customer, driver, admin)
+
+
+@pytest.fixture
+async def second_driver(shop):
+    """Also signs in through `shop`, as "second"."""
+    second = await add_user("Efe", UserRole.DRIVER)
+    shop.add("second", second)
+    return second
 
 
 # --- payments ----------------------------------------------------------------------------
@@ -203,9 +223,9 @@ async def send_webhook(client: AsyncClient, raw: bytes, signature: str | None = 
 # --- looking at the database directly ----------------------------------------------------
 
 
-async def liters_in_stock(fuel_type: FuelType = FuelType.PETROL_PMS) -> Decimal:
+async def in_stock(fuel_type: FuelType = FuelType.PETROL_PMS) -> Decimal:
     async with SessionLocal() as db:
-        stmt = select(FuelStock.quantity_liters).where(FuelStock.fuel_type == fuel_type)
+        stmt = select(FuelStock.quantity).where(FuelStock.fuel_type == fuel_type)
         return (await db.execute(stmt)).scalar_one()
 
 

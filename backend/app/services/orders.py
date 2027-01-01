@@ -1,7 +1,7 @@
 from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload, selectinload
 
@@ -9,6 +9,7 @@ from backend.app.core.config import settings
 from backend.app.core.errors import Conflict, InvalidRequest, NotFound
 from backend.app.models import (
     AdminActionLog,
+    DriverLocation,
     FuelType,
     Order,
     OrderEvent,
@@ -29,8 +30,8 @@ def as_utc(moment: datetime) -> datetime:
     return moment.replace(tzinfo=UTC) if moment.tzinfo is None else moment.astimezone(UTC)
 
 
-def total_kobo(liters: Decimal, price_per_liter_kobo: int) -> int:
-    return int((liters * price_per_liter_kobo).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+def total_kobo(quantity: Decimal, unit_price_kobo: int) -> int:
+    return int((quantity * unit_price_kobo).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
 
 
 # --- reading -----------------------------------------------------------------------------
@@ -41,7 +42,12 @@ async def load_order(db: AsyncSession, order_id: int) -> Order | None:
     stmt = (
         select(Order)
         .where(Order.id == order_id)
-        .options(*WITH_PEOPLE, selectinload(Order.events), selectinload(Order.payments))
+        .options(
+            *WITH_PEOPLE,
+            selectinload(Order.events),
+            selectinload(Order.payments),
+            selectinload(Order.failures),
+        )
         .execution_options(populate_existing=True)
     )
     return (await db.execute(stmt)).scalar_one_or_none()
@@ -96,26 +102,28 @@ async def create_order(
     customer: User,
     *,
     fuel_type: FuelType,
-    quantity_liters: Decimal,
+    quantity: Decimal,
     delivery_address: str,
-    scheduled_time: datetime,
+    scheduled_time: datetime | None = None,
 ) -> Order:
-    if not settings.MIN_ORDER_LITERS <= quantity_liters <= settings.MAX_ORDER_LITERS:
+    """Without a scheduled time, the order is for as soon as possible."""
+    if not settings.MIN_ORDER_QUANTITY <= quantity <= settings.MAX_ORDER_QUANTITY:
         raise InvalidRequest(
-            f"Order between {settings.MIN_ORDER_LITERS} and {settings.MAX_ORDER_LITERS} liters"
+            f"Order between {settings.MIN_ORDER_QUANTITY} and {settings.MAX_ORDER_QUANTITY} "
+            f"{stock.PRODUCTS[fuel_type].unit}"
         )
-    when = as_utc(scheduled_time)
-    if when <= datetime.now(UTC):
+    when = as_utc(scheduled_time) if scheduled_time else None
+    if when and when <= datetime.now(UTC):
         raise InvalidRequest("Scheduled time must be in the future")
 
-    await stock.reserve(db, fuel_type, quantity_liters)
-    price = stock.price_kobo_for(fuel_type)
+    await stock.reserve(db, fuel_type, quantity)
+    price = stock.PRODUCTS[fuel_type].price_kobo()
     order = Order(
         user_id=customer.id,
         fuel_type=fuel_type,
-        quantity_liters=quantity_liters,
-        price_per_liter_kobo=price,
-        total_kobo=total_kobo(quantity_liters, price),
+        quantity=quantity,
+        unit_price_kobo=price,
+        total_kobo=total_kobo(quantity, price),
         status=OrderStatus.PENDING,
         scheduled_time=when,
         delivery_address=delivery_address,
@@ -126,7 +134,7 @@ async def create_order(
     send_email(
         customer.email,
         "Kaigo order placed",
-        f"Hello {customer.name}, order #{order.id} for {quantity_liters} L of {fuel_type.value} "
+        f"Hello {customer.name}, order #{order.id} for {stock.describe(fuel_type, quantity)} "
         f"is waiting for payment. It is held for {settings.ORDER_EXPIRY_MINUTES} minutes.",
     )
     return await announce(db, order.id)
@@ -135,7 +143,7 @@ async def create_order(
 async def _cancel(db: AsyncSession, order: Order, *, actor_id: int | None, note: str) -> None:
     """Cancelling and returning the fuel are one step, so neither can happen twice."""
     change_status(db, order, OrderStatus.CANCELLED, actor_id=actor_id, note=note)
-    await stock.release(db, order.fuel_type, order.quantity_liters)
+    await stock.release(db, order.fuel_type, order.quantity)
 
 
 async def cancel_order(db: AsyncSession, customer: User, order_id: int) -> Order:
@@ -171,10 +179,22 @@ async def expire_unpaid(db: AsyncSession) -> int:
 # --- admin -------------------------------------------------------------------------------
 
 
+def tell_driver(driver: User, order_id: int) -> None:
+    send_email(
+        driver.email,
+        "Kaigo: new job",
+        f"You have been given order #{order_id}. Open the driver console to start it.",
+    )
+    send_sms(driver.phone, f"Kaigo: you have been given order #{order_id}")
+
+
 async def assign_driver(db: AsyncSession, admin: User, order_id: int, driver_id: int) -> Order:
     order = await lock_order(db, order_id)
     if order is None:
         raise NotFound("Order not found")
+    if order.status != OrderStatus.PAID:
+        # The table allows IN_PROGRESS -> ACCEPTED, but only after a failed delivery.
+        raise Conflict(f"Order is {order.status.value} and is not waiting for a driver")
     # Locked so the driver cannot be switched off between this check and the commit.
     driver = await db.get(
         User, driver_id, with_for_update={"key_share": True}, populate_existing=True
@@ -187,18 +207,19 @@ async def assign_driver(db: AsyncSession, admin: User, order_id: int, driver_id:
     order.driver_id = driver.id
     db.add(AdminActionLog(admin_id=admin.id, action=f"Gave order {order_id} to driver {driver_id}"))
     await db.commit()
-    send_email(
-        driver.email,
-        "Kaigo: new job",
-        f"You have been given order #{order_id}. Open the driver console to start it.",
-    )
-    send_sms(driver.phone, f"Kaigo: you have been given order #{order_id}")
+    tell_driver(driver, order_id)
     return await announce(db, order_id)
 
 
-def _release_job(db: AsyncSession, order: Order, *, actor_id: int, note: str) -> None:
-    change_status(db, order, OrderStatus.PAID, actor_id=actor_id, note=note)
+async def take_from_driver(db: AsyncSession, order: Order) -> None:
+    """Also forgets where the driver was, or the next one would start on the map at that spot."""
     order.driver_id = None
+    await db.execute(delete(DriverLocation).where(DriverLocation.order_id == order.id))
+
+
+async def _release_job(db: AsyncSession, order: Order, *, actor_id: int, note: str) -> None:
+    change_status(db, order, OrderStatus.PAID, actor_id=actor_id, note=note)
+    await take_from_driver(db, order)
 
 
 async def unassign_driver(db: AsyncSession, admin: User, order_id: int) -> Order:
@@ -206,7 +227,7 @@ async def unassign_driver(db: AsyncSession, admin: User, order_id: int) -> Order
     if order is None:
         raise NotFound("Order not found")
     driver = await db.get(User, order.driver_id) if order.driver_id else None
-    _release_job(db, order, actor_id=admin.id, note="Taken back by an admin")
+    await _release_job(db, order, actor_id=admin.id, note="Taken back by an admin")
     db.add(AdminActionLog(admin_id=admin.id, action=f"Took order {order_id} back"))
     await db.commit()
     if driver:
@@ -223,7 +244,7 @@ async def release_jobs_of(db: AsyncSession, admin: User, driver_id: int) -> int:
         if order is None or order.driver_id != driver_id or order.status not in ACTIVE_JOB:
             await db.commit()  # nothing changed; lets go of the lock
             continue
-        _release_job(db, order, actor_id=admin.id, note="Driver was switched off")
+        await _release_job(db, order, actor_id=admin.id, note="Driver was switched off")
         await db.commit()
         await announce(db, order_id)
         released += 1
@@ -258,7 +279,7 @@ async def reject_job(db: AsyncSession, driver: User, order_id: int) -> Order:
     if order.status != OrderStatus.ACCEPTED:
         # The table allows IN_PROGRESS -> PAID, but only an admin may do that.
         raise Conflict(f"Order is {order.status.value} and can no longer be turned down")
-    _release_job(db, order, actor_id=driver.id, note=f"Turned down by {driver.name}")
+    await _release_job(db, order, actor_id=driver.id, note=f"Turned down by {driver.name}")
     admins = select(User.email).where(User.role == UserRole.ADMIN, User.is_active.is_(True))
     admin_emails = (await db.execute(admins)).scalars().all()
     await db.commit()

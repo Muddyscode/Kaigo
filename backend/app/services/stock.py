@@ -1,3 +1,5 @@
+from collections.abc import Callable
+from dataclasses import dataclass
 from decimal import Decimal
 
 from sqlalchemy import select
@@ -7,14 +9,27 @@ from backend.app.core.config import settings
 from backend.app.core.errors import Conflict, NotFound
 from backend.app.models import FuelStock, FuelType
 
-PRICES = {
-    FuelType.PETROL_PMS: lambda: settings.PETROL_PRICE_KOBO,
-    FuelType.DIESEL_AGO: lambda: settings.DIESEL_PRICE_KOBO,
+
+@dataclass(frozen=True)
+class Product:
+    label: str
+    unit: str
+    # Read when asked for, so a price changed in the settings counts from the next order.
+    price_kobo: Callable[[], int]
+
+
+# Selling something new starts here, plus a row in fuel_stock.
+PRODUCTS = {
+    FuelType.PETROL_PMS: Product("Petrol", "L", lambda: settings.PETROL_PRICE_KOBO),
+    FuelType.DIESEL_AGO: Product("Diesel", "L", lambda: settings.DIESEL_PRICE_KOBO),
+    FuelType.GAS_LPG: Product("Cooking gas", "kg", lambda: settings.GAS_PRICE_KOBO),
 }
 
 
-def price_kobo_for(fuel_type: FuelType) -> int:
-    return PRICES[fuel_type]()
+def describe(fuel_type: FuelType, quantity: Decimal) -> str:
+    """For people: `12.5 kg of cooking gas`."""
+    product = PRODUCTS[fuel_type]
+    return f"{quantity.normalize():f} {product.unit} of {product.label.lower()}"
 
 
 async def list_stock(db: AsyncSession) -> list[FuelStock]:
@@ -34,19 +49,19 @@ async def lock_stock(db: AsyncSession, fuel_type: FuelType) -> FuelStock:
     return stock
 
 
-async def reserve(db: AsyncSession, fuel_type: FuelType, liters: Decimal) -> None:
+async def reserve(db: AsyncSession, fuel_type: FuelType, quantity: Decimal) -> None:
     stock = await lock_stock(db, fuel_type)
-    if stock.quantity_liters < liters:
-        raise Conflict("Not enough fuel in stock")
-    stock.quantity_liters -= liters
+    if stock.quantity < quantity:
+        raise Conflict(f"Not enough {PRODUCTS[fuel_type].label.lower()} in stock")
+    stock.quantity -= quantity
 
 
-async def release(db: AsyncSession, fuel_type: FuelType, liters: Decimal) -> None:
+async def release(db: AsyncSession, fuel_type: FuelType, quantity: Decimal) -> None:
     stock = await lock_stock(db, fuel_type)
-    stock.quantity_liters += liters
+    stock.quantity += quantity
 
 
-async def set_quantity(db: AsyncSession, fuel_type: FuelType, liters: Decimal) -> FuelStock:
+async def set_quantity(db: AsyncSession, fuel_type: FuelType, quantity: Decimal) -> FuelStock:
     stock = await lock_stock(db, fuel_type)
-    stock.quantity_liters = liters
+    stock.quantity = quantity
     return stock

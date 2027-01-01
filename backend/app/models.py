@@ -1,5 +1,5 @@
 import enum
-from datetime import datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
@@ -7,6 +7,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     DateTime,
+    Dialect,
     Enum,
     Float,
     ForeignKey,
@@ -14,6 +15,7 @@ from sqlalchemy import (
     Integer,
     Numeric,
     String,
+    TypeDecorator,
     UniqueConstraint,
     func,
     text,
@@ -21,6 +23,20 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from backend.app.db import Base
+
+
+class UtcDateTime(TypeDecorator):
+    """SQLite forgets time zones. Without this, times read from it would reach the web app
+    unmarked, and a phone in Lagos would show them an hour off."""
+
+    impl = DateTime(timezone=True)
+    cache_ok = True
+
+    def process_bind_param(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        return value.astimezone(UTC) if value else None
+
+    def process_result_value(self, value: datetime | None, dialect: Dialect) -> datetime | None:
+        return value.replace(tzinfo=UTC) if value and value.tzinfo is None else value
 
 
 class UserRole(enum.StrEnum):
@@ -32,6 +48,7 @@ class UserRole(enum.StrEnum):
 class FuelType(enum.StrEnum):
     PETROL_PMS = "PETROL_PMS"
     DIESEL_AGO = "DIESEL_AGO"
+    GAS_LPG = "GAS_LPG"
 
 
 class OrderStatus(enum.StrEnum):
@@ -41,14 +58,18 @@ class OrderStatus(enum.StrEnum):
     IN_PROGRESS = "IN_PROGRESS"
     DELIVERED = "DELIVERED"
     CANCELLED = "CANCELLED"
+    # Two drivers tried. The fuel is back in the tank and the money goes back to the customer.
+    UNDELIVERED = "UNDELIVERED"
 
 
 class PaymentStatus(enum.StrEnum):
     INITIALIZED = "INITIALIZED"
     SUCCEEDED = "SUCCEEDED"
     FAILED = "FAILED"
-    # Money arrived that no order can use: a late, repeated or wrong-amount payment.
+    # We hold money that must go back: a late, repeated or wrong-amount payment, or one for an
+    # order that could not be delivered.
     REFUND_DUE = "REFUND_DUE"
+    REFUNDED = "REFUNDED"
 
 
 class PaymentProvider(enum.StrEnum):
@@ -57,12 +78,12 @@ class PaymentProvider(enum.StrEnum):
 
 
 def _created_at() -> Mapped[datetime]:
-    return mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    return mapped_column(UtcDateTime, server_default=func.now(), nullable=False)
 
 
 def _updated_at() -> Mapped[datetime]:
     return mapped_column(
-        DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False
+        UtcDateTime, server_default=func.now(), onupdate=func.now(), nullable=False
     )
 
 
@@ -85,12 +106,12 @@ class User(Base):
     # Part of every login token. Adding one ends every login made before.
     token_version: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     verification_token_hash: Mapped[str | None] = mapped_column(String(64))
-    verification_token_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    verification_token_expires_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     reset_token_hash: Mapped[str | None] = mapped_column(String(64))
-    reset_token_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    reset_token_expires_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     created_at: Mapped[datetime] = _created_at()
     updated_at: Mapped[datetime] = _updated_at()
-    last_login: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_login: Mapped[datetime | None] = mapped_column(UtcDateTime)
 
 
 class Order(Base):
@@ -100,15 +121,17 @@ class Order(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     driver_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     fuel_type: Mapped[FuelType] = mapped_column(Enum(FuelType, native_enum=False, length=32))
-    quantity_liters: Mapped[Decimal] = mapped_column(Numeric(12, 2))
-    price_per_liter_kobo: Mapped[int] = mapped_column(Integer)
+    # Liters, or kilograms of cooking gas. services/stock.py knows which.
+    quantity: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    unit_price_kobo: Mapped[int] = mapped_column(Integer)
     total_kobo: Mapped[int] = mapped_column(BigInteger)
     # Only services/order_state.py writes this column.
     status: Mapped[OrderStatus] = mapped_column(
         Enum(OrderStatus, native_enum=False, length=16), default=OrderStatus.PENDING, index=True
     )
-    scheduled_time: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Empty means as soon as possible.
+    scheduled_time: Mapped[datetime | None] = mapped_column(UtcDateTime)
+    delivered_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     delivery_address: Mapped[str] = mapped_column(String(500))
     created_at: Mapped[datetime] = _created_at()
     updated_at: Mapped[datetime] = _updated_at()
@@ -118,6 +141,9 @@ class Order(Base):
     location: Mapped["DriverLocation | None"] = relationship(cascade="all, delete-orphan")
     events: Mapped[list["OrderEvent"]] = relationship(
         cascade="all, delete-orphan", order_by="OrderEvent.id"
+    )
+    failures: Mapped[list["FailedDelivery"]] = relationship(
+        cascade="all, delete-orphan", order_by="FailedDelivery.id"
     )
     payments: Mapped[list["Payment"]] = relationship(
         back_populates="order", cascade="all, delete-orphan", order_by="Payment.id"
@@ -138,6 +164,18 @@ class OrderEvent(Base):
     # Empty when the system acted, for example when an unpaid order expired.
     actor_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     note: Mapped[str | None] = mapped_column(String(255))
+    created_at: Mapped[datetime] = _created_at()
+
+
+class FailedDelivery(Base):
+    """A driver set out and came back with the fuel."""
+
+    __tablename__ = "failed_deliveries"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), index=True)
+    driver_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    reason: Mapped[str] = mapped_column(String(200))
     created_at: Mapped[datetime] = _created_at()
 
 
@@ -170,7 +208,7 @@ class Payment(Base):
     amount_kobo: Mapped[int] = mapped_column(BigInteger)
     received_kobo: Mapped[int | None] = mapped_column(BigInteger)
     note: Mapped[str | None] = mapped_column(String(255))
-    settled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    settled_at: Mapped[datetime | None] = mapped_column(UtcDateTime)
     created_at: Mapped[datetime] = _created_at()
 
     order: Mapped[Order] = relationship(back_populates="payments")
@@ -178,13 +216,13 @@ class Payment(Base):
 
 class FuelStock(Base):
     __tablename__ = "fuel_stock"
-    __table_args__ = (CheckConstraint("quantity_liters >= 0", name="ck_stock_not_negative"),)
+    __table_args__ = (CheckConstraint("quantity >= 0", name="ck_stock_not_negative"),)
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     fuel_type: Mapped[FuelType] = mapped_column(
         Enum(FuelType, native_enum=False, length=32), unique=True
     )
-    quantity_liters: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=0)
+    quantity: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=0)
     updated_at: Mapped[datetime] = _updated_at()
 
 

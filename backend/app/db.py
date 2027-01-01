@@ -1,5 +1,6 @@
 from collections.abc import AsyncGenerator
 
+from sqlalchemy import event
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy.pool import NullPool, StaticPool
@@ -21,6 +22,16 @@ def _engine_options() -> dict:
 
 
 engine = create_async_engine(settings.DATABASE_URL, **_engine_options())
+
+
+if engine.dialect.name == "sqlite":
+
+    @event.listens_for(engine.sync_engine, "connect")
+    def _check_foreign_keys(connection, _record) -> None:
+        """SQLite ignores foreign keys, and so ON DELETE CASCADE, unless each connection asks."""
+        connection.execute("PRAGMA foreign_keys=ON")
+
+
 SessionLocal = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 

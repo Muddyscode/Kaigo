@@ -17,11 +17,11 @@ from backend.app.models import PaymentStatus, User, UserRole
 from backend.app.services import accounts
 from backend.app.services.orders import expire_unpaid
 from backend.tests.conftest import (
-    STARTING_LITERS,
+    STARTING_QUANTITY,
     add_user,
     auth_header,
     charge,
-    liters_in_stock,
+    in_stock,
     make_stale,
     on_postgres,
     open_checkout,
@@ -37,17 +37,17 @@ ROUNDS = 15
 
 async def test_orders_together_never_oversell(shop):
     headers = await shop.as_("admin")
-    body = {"quantity_liters": 100}
+    body = {"quantity": 100}
     await shop.client.put("/api/v1/admin/stock/PETROL_PMS", json=body, headers=headers)
     await shop.as_("customer")
     from backend.tests.conftest import order_body
 
-    body = order_body(quantity_liters=30)
+    body = order_body(quantity=30)
     results = await asyncio.gather(
         *(shop.post("customer", "/orders", json=body) for _ in range(25))
     )
     assert Counter(r.status_code for r in results) == {201: 3, 409: 22}
-    assert await liters_in_stock() == 10
+    assert await in_stock() == 10
 
 
 async def test_cancelling_at_once_restocks_once(shop):
@@ -57,7 +57,7 @@ async def test_cancelling_at_once_restocks_once(shop):
             *(shop.post("customer", f"/orders/{order_id}/cancel") for _ in range(4))
         )
         assert Counter(r.status_code for r in results) == {200: 1, 409: 3}
-    assert await liters_in_stock() == STARTING_LITERS
+    assert await in_stock() == STARTING_QUANTITY
 
 
 async def _assert_money_and_order_agree(shop, order_id: int) -> None:
@@ -103,7 +103,7 @@ async def test_two_expiry_workers_restock_once(shop):
             return await expire_unpaid(db)
 
     assert sum(await asyncio.gather(expire(), expire(), expire())) == 10
-    assert await liters_in_stock() == STARTING_LITERS
+    assert await in_stock() == STARTING_QUANTITY
 
 
 async def test_same_webhook_at_once_is_settled_once(shop, client, paystack_api, outbox):
@@ -137,6 +137,42 @@ async def test_two_admins_assigning_at_once(shop, driver):
         told_yes = next(r.json()["driver_id"] for r in results if r.status_code == 200)
         order = (await shop.get("admin", f"/orders/{order_id}")).json()
         assert order["driver_id"] == told_yes
+
+
+async def test_delivered_and_failed_at_once(shop, second_driver):
+    """A double tap on the driver's phone must not deliver an order and also send it out again."""
+    for _ in range(ROUNDS):
+        order_id = await shop.started_order()
+        delivered, failed = await asyncio.gather(
+            shop.post("driver", f"/drivers/orders/{order_id}/deliver"),
+            shop.fail("driver", order_id),
+        )
+        outcome = (delivered.status_code, failed.status_code, await shop.status(order_id))
+        assert outcome in {(200, 409, "DELIVERED"), (404, 204, "ACCEPTED")}
+
+
+async def test_failing_at_once_counts_once(shop, second_driver):
+    for _ in range(ROUNDS):
+        order_id = await shop.started_order()
+        results = await asyncio.gather(*(shop.fail("driver", order_id) for _ in range(3)))
+        assert Counter(r.status_code for r in results) == {204: 1, 404: 2}
+        order = (await shop.get("customer", f"/orders/{order_id}")).json()
+        assert (order["status"], order["driver_id"]) == ("ACCEPTED", second_driver.id)
+        assert len(order["failed_deliveries"]) == 1
+
+
+async def test_second_driver_being_switched_off(shop, admin, driver):
+    """The order must never end up with a driver who can no longer sign in."""
+    for round_number in range(ROUNDS):
+        leaving = await add_user(f"Going{round_number}", UserRole.DRIVER)
+        order_id = await shop.started_order()
+        failed, off = await asyncio.gather(
+            shop.fail("driver", order_id),
+            shop.post("admin", f"/admin/users/{leaving.id}/deactivate"),
+        )
+        assert (failed.status_code, off.status_code) == (204, 200)
+        # Given to them and then taken back, or refunded because nobody else was left.
+        assert await shop.status(order_id) in {"PAID", "UNDELIVERED"}
 
 
 async def test_assigning_a_driver_being_switched_off(shop, admin):

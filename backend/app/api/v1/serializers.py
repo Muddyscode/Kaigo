@@ -1,5 +1,11 @@
 from backend.app.models import Order, PaymentStatus, User, UserRole
-from backend.app.schemas.order import OrderDetail, OrderEventPublic, OrderPublic
+from backend.app.schemas.order import (
+    FailedDeliveryPublic,
+    OrderDetail,
+    OrderEventPublic,
+    OrderPublic,
+)
+from backend.app.services.stock import PRODUCTS
 
 
 def _shared_fields(order: Order, viewer: User) -> dict:
@@ -7,8 +13,9 @@ def _shared_fields(order: Order, viewer: User) -> dict:
         "id": order.id,
         "status": order.status,
         "fuel_type": order.fuel_type,
-        "quantity_liters": order.quantity_liters,
-        "price_per_liter_kobo": order.price_per_liter_kobo,
+        "quantity": order.quantity,
+        "unit": PRODUCTS[order.fuel_type].unit,
+        "unit_price_kobo": order.unit_price_kobo,
         "total_kobo": order.total_kobo,
         "delivery_address": order.delivery_address,
         "scheduled_time": order.scheduled_time,
@@ -30,11 +37,13 @@ def order_to_public(order: Order, viewer: User) -> OrderPublic:
 
 
 def order_to_detail(order: Order, viewer: User) -> OrderDetail:
-    refund_due = sum(
-        p.received_kobo or 0 for p in order.payments if p.status == PaymentStatus.REFUND_DUE
-    )
+    def received(status: PaymentStatus) -> int:
+        return sum(p.received_kobo or 0 for p in order.payments if p.status == status)
+
     return OrderDetail(
         **_shared_fields(order, viewer),
         history=[OrderEventPublic.model_validate(event) for event in order.events],
-        refund_due_kobo=refund_due,
+        failed_deliveries=[FailedDeliveryPublic.model_validate(f) for f in order.failures],
+        refund_due_kobo=received(PaymentStatus.REFUND_DUE),
+        refunded_kobo=received(PaymentStatus.REFUNDED),
     )

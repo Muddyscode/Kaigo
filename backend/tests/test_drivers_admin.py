@@ -1,7 +1,7 @@
 import pytest
 
 from backend.app.models import UserRole
-from backend.tests.conftest import PASSWORD, add_user, auth_header, liters_in_stock
+from backend.tests.conftest import PASSWORD, add_user, auth_header, in_stock
 
 
 async def test_assign_pending_rejected(shop):
@@ -103,16 +103,16 @@ async def test_dashboard_adds_up(shop):
     assert board["orders_by_status"]["DELIVERED"] == 1
     assert board["orders_by_status"]["PENDING"] == 1
     assert board["orders_by_status"]["CANCELLED"] == 0
-    assert board["liters_delivered"] == 20
+    assert board["delivered"] == [{"fuel_type": "PETROL_PMS", "quantity": 20, "unit": "L"}]
     assert (board["customers"], board["active_drivers"]) == (1, 1)
     assert board["recent_actions"][0]["admin_name"] == "Chidi"
 
 
-@pytest.mark.parametrize("liters", ["Infinity", "NaN", -1, 1e12, 1.234])
-async def test_impossible_stock_rejected(shop, liters):
+@pytest.mark.parametrize("quantity", ["Infinity", "NaN", -1, 1e12, 1.234])
+async def test_impossible_stock_rejected(shop, quantity):
     response = await shop.client.put(
         "/api/v1/admin/stock/PETROL_PMS",
-        json={"quantity_liters": liters},
+        json={"quantity": quantity},
         headers=await shop.as_("admin"),
     )
     assert response.status_code == 422
@@ -121,8 +121,8 @@ async def test_impossible_stock_rejected(shop, liters):
 async def test_set_stock(shop):
     response = await shop.client.put(
         "/api/v1/admin/stock/PETROL_PMS",
-        json={"quantity_liters": 500.5},
+        json={"quantity": 500.5},
         headers=await shop.as_("admin"),
     )
-    assert response.json() == {"fuel_type": "PETROL_PMS", "quantity_liters": 500.5}
-    assert float(await liters_in_stock()) == 500.5
+    assert response.json() == {"fuel_type": "PETROL_PMS", "quantity": 500.5, "unit": "L"}
+    assert float(await in_stock()) == 500.5
