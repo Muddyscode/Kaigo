@@ -10,7 +10,6 @@ import { TrackingMap } from "../../components/Map";
 import { Trip } from "../../components/street";
 import { Button, Card, Icon, Problem, Waiting, buttonLook } from "../../components/ui";
 import { FUEL, amount, deliverBy, naira, when } from "../../lib/format";
-import { USES, inWords, lasts, useOf } from "../../lib/light";
 
 /** Named as things that happened, unlike the badges, which say what is going on now. */
 const JOURNEY: [OrderStatus, string][] = [
@@ -25,8 +24,6 @@ const NOT_DELIVERED: typeof JOURNEY = [...JOURNEY.slice(0, -1), ["UNDELIVERED", 
 
 function headline(order: OrderDetail): [string, string] {
   const fuel = `${amount(order.quantity, order.unit)} of ${FUEL[order.fuel_type].toLowerCase()}`;
-  const { each } = USES[order.fuel_type];
-  const lights = inWords(lasts(order.quantity, useOf(order.fuel_type, "")), each);
   switch (order.status) {
     case "PENDING":
       return ["Pay to send it out", `${fuel} is waiting at the station.`];
@@ -37,7 +34,7 @@ function headline(order: OrderDetail): [string, string] {
     case "IN_PROGRESS":
       return ["On the way", `${order.driver_name} has left the station.`];
     case "DELIVERED":
-      return ["Up Kaigo!", `Your ${fuel} is in. About ${lights}.`];
+      return ["Up Kaigo!", `Your ${fuel} is in. ${order.fuel_type === "GAS_LPG" ? "Put the pot on." : "Everybody's fan is turning."}`];
     case "UNDELIVERED":
       return ["We couldn't deliver it", "The fuel went back to the station."];
     case "CANCELLED":
@@ -111,6 +108,7 @@ export default function OrderPage() {
             </p>
           )}
           {data.status === "PENDING" && <Pay order={data} />}
+          {data.status === "PAID" && <p className="rounded-3xl bg-white p-5 text-muted">You can leave this page. It changes by itself when a driver takes your order.</p>}
           {located && <TrackingMap lat={data.last_latitude!} lng={data.last_longitude!} />}
           {moving && (
             <div className="grid animate-rise grid-cols-[1fr_9rem] items-center overflow-hidden rounded-3xl bg-cobalt text-white sm:grid-cols-[1fr_13rem]">
@@ -121,11 +119,9 @@ export default function OrderPage() {
               <img src={polo} alt="A navy shirt with the Kaigo Energy badge on the back" width={800} height={931} className="h-40 w-full object-cover sm:h-48" />
             </div>
           )}
-          <Card>
-            <Journey order={data} />
-          </Card>
         </div>
 
+        <div className="space-y-5">
         <Card className="space-y-4">
           <div className="flex items-center gap-4">
             <FuelPicture fuel={data.fuel_type} className="h-24 w-auto" />
@@ -143,6 +139,10 @@ export default function OrderPage() {
             <Icon name="clock" className="text-cobalt" /> {deliverBy(data)}
           </p>
         </Card>
+        <Card>
+          <Journey order={data} />
+        </Card>
+        </div>
       </div>
     </>
   );

@@ -17,7 +17,7 @@ export function FuelChoice({ items, chosen, choose }: { items: CatalogItem[]; ch
         {items.map((item) => (
           <label
             key={item.fuel_type}
-            className="group relative flex cursor-pointer flex-col items-center rounded-2xl bg-crystal px-1 pt-3 pb-3 text-center ring-inset transition hover:bg-cobalt/8 has-checked:bg-cobalt/10 has-checked:ring-2 has-checked:ring-cobalt has-focus-visible:ring-3 has-focus-visible:ring-cobalt/50"
+            className="group relative flex cursor-pointer flex-col items-center rounded-2xl bg-white px-1 pt-3 pb-3 text-center ring-1 ring-line transition ring-inset hover:bg-cobalt/8 has-checked:bg-cobalt/10 has-checked:ring-2 has-checked:ring-cobalt has-focus-visible:ring-3 has-focus-visible:ring-cobalt/50"
           >
             <input
               type="radio"

@@ -121,6 +121,7 @@ async def test_demo_opens_on_a_busy_evening(shop):
         two_days_ago = datetime.now(UTC) - timedelta(days=2)
         await db.execute(update(Order).values(created_at=two_days_ago))
         await db.commit()
+    async with SessionLocal() as db:
         await demo.tidy(db)
         today = await db.scalars(select(Order.created_at))
         assert all(placed_at > two_days_ago + timedelta(days=1) for placed_at in today)

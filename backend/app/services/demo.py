@@ -52,7 +52,7 @@ NEIGHBOURS = [
         "12.5",
         7.5,
         "DELIVERED",
-        "Bode Thomas, Surulere. Beside the pharmacy",
+        "Bode Thomas, Surulere. Near the pharmacy",
     ),
     ("Tunde Bakare", "PETROL_PMS", "25", 6, "DELIVERED", "Allen Avenue, Ikeja. The gate is black"),
     (
@@ -61,7 +61,7 @@ NEIGHBOURS = [
         "300",
         5.5,
         "DELIVERED",
-        "Admiralty Way, Lekki Phase 1. After the bank",
+        "Admiralty Way, Lekki. After the bank",
     ),
     ("Musa Ibrahim", "PETROL_PMS", "10", 4, "DELIVERED", "Ogudu Road, Ojota. Opposite the mosque"),
     (
@@ -70,7 +70,7 @@ NEIGHBOURS = [
         "6",
         3,
         "DELIVERED",
-        "Akoka, Yaba. The yellow house after the junction",
+        "Akoka, Yaba. Yellow house at the junction",
     ),
     ("Chidi Nwosu", "PETROL_PMS", "50", 2, "DELIVERED", "Festac, 2nd Avenue. Beside the school"),
     (
@@ -79,7 +79,7 @@ NEIGHBOURS = [
         "100",
         0.7,
         "IN_PROGRESS",
-        "Gbagada Phase 2. Opposite the water tank",
+        "Gbagada Phase 2. By the water tank",
     ),
     (
         "Ebuka Okoro",
@@ -87,7 +87,7 @@ NEIGHBOURS = [
         "25",
         0.3,
         "PAID",
-        "Magodo Phase 1. After the transformer, green gate",
+        "Magodo. After the transformer, green gate",
     ),
     (
         "Folake Ojo",
@@ -95,7 +95,7 @@ NEIGHBOURS = [
         "12.5",
         0.1,
         "PAID",
-        "Ogba, Aguda. The gate is blue, call when close",
+        "Ogba, Aguda. Blue gate, call when close",
     ),
 ]
 ROAD = [
@@ -132,6 +132,7 @@ async def stage(db: AsyncSession) -> None:
         placed_at = now - timedelta(hours=hours)
         total = int(Decimal(quantity) * price)
         road = ROAD[: ROAD.index(OrderStatus(status)) + 1]
+        delivered = placed_at + timedelta(minutes=48)
         order = Order(
             user_id=customer.id,
             driver_id=driver.id if OrderStatus.ACCEPTED in road else None,

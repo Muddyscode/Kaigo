@@ -42,6 +42,11 @@ export function deliverBy(order: Order): string {
   return order.scheduled_time ? when(order.scheduled_time) : "As soon as possible";
 }
 
+/** For a line in a list, which only mentions a time when somebody chose one. */
+export function dueAt(order: Order): string {
+  return order.scheduled_time ? `, for ${when(order.scheduled_time)}` : "";
+}
+
 export function message(error: unknown): string {
   return error instanceof Error ? error.message : "Something went wrong. Please try again.";
 }

@@ -13,7 +13,7 @@ export function Assign({ order }: { order: Order }) {
       {order.status === "PAID" && (
         <select
           aria-label={`Driver for order ${order.id}`}
-          className="rounded-full bg-cobalt px-4 py-2 text-sm font-medium text-white transition hover:bg-cobalt-deep"
+          className="rounded-full border-r-12 border-transparent bg-cobalt py-2 pr-2 pl-4 text-sm font-medium text-white transition hover:bg-cobalt-deep"
           value=""
           disabled={act.isPending}
           onChange={(e) => act.mutate(`assign/${e.target.value}`)}

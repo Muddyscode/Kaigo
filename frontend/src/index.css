@@ -83,7 +83,7 @@
 .scene .stars { opacity: 0.9; transition: opacity 1s; }
 .scene .beam { opacity: 0; transition: opacity 0.4s; }
 .scene .puffs circle { opacity: 0; transform-box: fill-box; }
-.scene .paint { fill: #b9431f; }
+.scene .paint { fill: #f0623a; }
 .scene .sign { fill: #14244a; transition: fill 0.25s 0.62s; }
 .scene .sign-text { fill: #5d70a0; transition: fill 0.25s 0.62s; }
 .scene .drive-in { transform: translateX(-980px); }
@@ -143,10 +143,10 @@
   @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 }
 
-/* Pictures settle into place as they scroll into view, where the browser can tie the two. */
+/* The truck drives in with the scroll, where the browser can tie the two. */
 @supports (animation-timeline: view()) {
-  .settle { animation: settle linear both; animation-timeline: view(); animation-range: entry 0% entry 70%; }
-  @keyframes settle { from { transform: translateY(28px) scale(0.97); } }
+  .drive-by { animation: drive-by linear both; animation-timeline: view(); animation-range: entry 0% cover 45%; }
+  @keyframes drive-by { from { transform: translateX(-60%); } }
 }
 
 @media (prefers-reduced-motion: reduce) {

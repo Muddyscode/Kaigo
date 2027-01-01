@@ -196,7 +196,7 @@ test("a new customer orders before saying who they are, then cancels", async ({ 
   await page.getByRole("button", { name: "Place order" }).click();
 
   await page.getByRole("button", { name: "Cancel order" }).click();
-  await expect(page.getByText("Cancelled by the customer")).toBeVisible();
+  await expect(page.getByText("Cancelled by the customer", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();

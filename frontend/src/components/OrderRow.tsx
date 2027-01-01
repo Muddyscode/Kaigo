@@ -19,7 +19,7 @@ export function OrderRow({ order, detail, children }: { order: Order; detail: st
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
       <span className="grid size-14 shrink-0 place-items-center rounded-2xl bg-night">
-        <House state={LIGHT[order.status]} className="w-10" />
+        <House id={order.id} state={LIGHT[order.status]} className="h-12" />
       </span>
       <div className="min-w-0 flex-1 basis-48">
         <p className="font-semibold">

@@ -115,7 +115,7 @@ function Defs() {
   );
 }
 
-const Wall = ({ children, x, y, size = 11 }: { children: ReactNode; x: number; y: number; size?: number }) => (
+const Wall = ({ children, x, y, size = 16 }: { children: ReactNode; x: number; y: number; size?: number }) => (
   <text x={x} y={y} fontSize={size} fontWeight="700" letterSpacing=".6" fontFamily="var(--font-sans)" className="paint">
     {children}
   </text>
@@ -128,7 +128,7 @@ export function Street({ on }: { on: boolean }) {
     <svg viewBox="0 0 1600 470" preserveAspectRatio="xMidYMax slice" className="scene size-full" data-on={on} aria-hidden="true">
       <Defs />
       <g fill="#dfe8ff" className="stars">
-        {[[90, 60], [210, 30], [380, 90], [520, 24], [700, 64], [860, 20], [1010, 84], [1180, 36], [1330, 70], [1500, 28]].map(([x, y]) => (
+        {[[700, 64], [780, 20], [860, 92], [1180, 36], [1330, 70], [1420, 120], [1500, 28], [1570, 96]].map(([x, y]) => (
           <circle key={x} cx={x} cy={y} r="1.6" />
         ))}
       </g>
@@ -165,7 +165,7 @@ export function Street({ on }: { on: boolean }) {
         <path d="M300 352l20-46M330 352l12-46M362 352l6-46M396 352v-46M428 352l-8-46M458 352l-16-46" stroke="#2d2215" strokeWidth="2.5" />
         <rect x="296" y="352" width="174" height="78" fill="#1a2c55" />
         <Win x={312} y={368} w={30} h={28} d={420} kind="curtain" />
-        <Win x={424} y={368} w={30} h={28} d={760} kind="tv" />
+        <Win x={420} y={366} w={30} h={28} d={760} kind="tv" />
         <rect x="366" y="370" width="32" height="60" fill="#0b1731" />
       </g>
 
@@ -180,15 +180,15 @@ export function Street({ on }: { on: boolean }) {
         <Win x={592} y={318} w={34} h={40} d={340} />
         <Win x={642} y={318} w={34} h={40} d={160} kind="curtain" />
         <path d="M524 302h168" stroke="#31497f" strokeWidth="4" />
-        <rect x="496" y="376" width="146" height="54" fill="#2a3f70" />
-        <path d="M496 376h146" stroke="#3c5591" strokeWidth="4" />
-        <Wall x={508} y={400}>THIS HOUSE IS</Wall>
-        <Wall x={508} y={416}>NOT FOR SALE</Wall>
+        <rect x="496" y="368" width="146" height="62" fill="#2a3f70" />
+        <path d="M496 368h146" stroke="#3c5591" strokeWidth="4" />
+        <Wall x={505} y={394}>THIS HOUSE IS</Wall>
+        <Wall x={505} y={414}>NOT FOR SALE</Wall>
         <g stroke="#0047ab" strokeWidth="3" fill="#0b2a66">
           <rect x="644" y="370" width="48" height="60" />
           <path d="M668 370v60M644 390h48M644 410h48" strokeWidth="1.6" />
         </g>
-        <Gen x={468} y={407} />
+        <Gen x={434} y={407} />
       </g>
 
       <Pole x={268} />
@@ -359,15 +359,45 @@ export function Flats({ lit, className = "" }: { lit: number; className?: string
   );
 }
 
-/** One small house for one order: dark while it waits, blinking while fuel is on the way, lit after. */
-export function House({ state, className = "" }: { state: "dark" | "coming" | "lit"; className?: string }) {
+/** One small building for one order: dark while it waits, blinking while fuel is on the way, lit
+ *  after. An order always gets the same one, so the admin's street keeps its shape. */
+export function House({ id, state, className = "" }: { id: number; state: "dark" | "coming" | "lit"; className?: string }) {
   return (
-    <svg viewBox="0 0 64 60" className={`scene ${state === "coming" ? "coming" : ""} ${className}`} data-on={state !== "dark"} aria-hidden="true">
-      <path d="M4 26L32 6l28 20z" fill="#4a2b22" />
-      <rect x="9" y="26" width="46" height="32" fill="#1b2f5c" />
-      <Win x={14} y={32} w={12} h={13} />
-      <Win x={38} y={32} w={12} h={13} d={160} />
-      <rect x="28" y="36" width="8" height="22" fill="#0b1731" />
+    <svg viewBox="0 0 64 82" preserveAspectRatio="xMidYMax meet" className={`scene ${state === "coming" ? "coming" : ""} ${className}`} data-on={state !== "dark"} aria-hidden="true">
+      {id % 3 === 0 && (
+        <>
+          <path d="M3 50L32 30l29 20z" fill="#5a3327" />
+          <rect x="8" y="50" width="48" height="32" fill="#24396b" />
+          <Win x={13} y={56} w={12} h={13} />
+          <Win x={39} y={56} w={12} h={13} d={160} />
+          <rect x="27" y="60" width="9" height="22" fill="#0b1731" />
+        </>
+      )}
+      {id % 3 === 1 && (
+        <>
+          <path d="M5 22L32 6l27 16z" fill="#6a3a2a" />
+          <rect x="10" y="22" width="44" height="60" fill="#1f3466" />
+          <Win x={15} y={28} w={14} h={15} />
+          <Win x={35} y={28} w={14} h={15} d={200} />
+          <path d="M10 50h44" stroke="#3c5591" strokeWidth="2" />
+          <Win x={15} y={57} w={14} h={15} d={320} />
+          <rect x="36" y="58" width="11" height="24" fill="#0b1731" />
+        </>
+      )}
+      {id % 3 === 2 && (
+        <>
+          <path d="M44 8h11v9H44z" fill="#060c1a" stroke="#3c5591" />
+          <path d="M6 17h52v4H6z" fill="#3c5591" />
+          <rect x="9" y="21" width="46" height="61" fill="#1b2f5c" />
+          {[0, 1, 2].map((floor) => (
+            <g key={floor}>
+              <Win x={14} y={26 + floor * 19} w={10} h={12} d={floor * 120} />
+              <Win x={27} y={26 + floor * 19} w={10} h={12} d={floor * 120 + 180} />
+              <Win x={40} y={26 + floor * 19} w={10} h={12} d={floor * 120 + 60} />
+            </g>
+          ))}
+        </>
+      )}
     </svg>
   );
 }

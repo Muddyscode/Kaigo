@@ -6,7 +6,7 @@ import { LIGHT, OrderRow } from "../../components/OrderRow";
 import { Gauge } from "../../components/brand";
 import { House } from "../../components/street";
 import { Card, Waiting } from "../../components/ui";
-import { FUEL, STATUS, amount, deliverBy, naira, when } from "../../lib/format";
+import { FUEL, STATUS, amount, dueAt, naira, when } from "../../lib/format";
 
 type Tank = { fuel_type: FuelType; quantity: number; unit: string };
 type Stats = {
@@ -56,8 +56,8 @@ export function AdminBoard() {
         </div>
         <ul className="no-bar flex items-end gap-1 overflow-x-auto px-5" aria-label="The street tonight">
           {street.map((order) => (
-            <li key={order.id} className="group w-[4.6rem] shrink-0 text-center" title={`Order #${order.id}: ${STATUS[order.status]}`}>
-              <House state={LIGHT[order.status]} className="w-full origin-bottom transition-transform duration-300 group-hover:scale-110" />
+            <li key={order.id} className="group min-w-18 max-w-28 flex-1" title={`Order #${order.id}: ${STATUS[order.status]}`}>
+              <House id={order.id} state={LIGHT[order.status]} className="w-full origin-bottom transition-transform duration-300 group-hover:scale-110" />
             </li>
           ))}
         </ul>
@@ -75,7 +75,7 @@ export function AdminBoard() {
           <ul className="divide-y divide-line">
             {next.slice(0, 4).map((order) => (
               <li key={order.id} className="py-4 last:pb-0">
-                <OrderRow order={order} detail={`${order.customer_name}, ${deliverBy(order).toLowerCase()}. ${order.delivery_address}`}>
+                <OrderRow order={order} detail={`${order.customer_name}${dueAt(order)}. ${order.delivery_address}`}>
                   <Assign order={order} />
                 </OrderRow>
               </li>

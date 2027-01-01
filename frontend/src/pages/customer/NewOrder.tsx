@@ -91,7 +91,7 @@ export function NewOrder() {
   }
 
   return (
-    <form onSubmit={submit(next)} className="grid gap-8 md:grid-cols-[1fr_20rem] md:items-start">
+    <form onSubmit={submit(next)} className="grid grid-cols-[minmax(0,1fr)] gap-8 md:grid-cols-[minmax(0,1fr)_20rem] md:items-start">
       {step === "who" && !user ? (
         <div className="animate-rise space-y-5">
           <h1 className="text-3xl md:text-5xl">Who is it for?</h1>
@@ -143,7 +143,7 @@ export function NewOrder() {
           <div className="space-y-3">
             <h2 className="text-xl">How much?</h2>
             <div className="overflow-hidden rounded-3xl bg-night text-white md:hidden">
-              <LightSoFar count={light.count} words={light.words} />
+              <LightSoFar {...light} each={USES[draft.fuel].each} />
             </div>
             <div className="flex flex-wrap items-end gap-3">
               <div className="w-28">
@@ -216,7 +216,7 @@ export function NewOrder() {
       {/* On a phone this is the bar that stays under the thumb, above the links. */}
       <aside className="overflow-hidden rounded-3xl bg-night text-white max-md:sticky max-md:bottom-[calc(var(--bar,0px)+0.75rem)] max-md:z-10 max-md:shadow-2xl max-md:shadow-night/40 md:sticky md:top-6">
         <div className="max-md:hidden">
-          <LightSoFar count={light.count} words={light.words} />
+          <LightSoFar {...light} each={USES[draft.fuel].each} />
         </div>
         <div className="p-4 md:p-6 md:pt-0">
           <div className="flex items-center justify-between gap-4 md:block">
@@ -248,12 +248,14 @@ export function NewOrder() {
 }
 
 /** Every window is one hour of light, or one day of cooking. */
-function LightSoFar({ count, words }: { count: number; words: string }) {
+function LightSoFar({ count, words, each }: { count: number; words: string; each: "hour" | "day" }) {
+  const days = Math.floor(count / 24);
+  const more = each === "day" ? "More than three weeks" : days === 1 ? "A whole day and night" : `${days.toLocaleString("en-NG")} days and nights`;
   return (
     <div>
       <p className="p-5 pb-3 md:p-6 md:pb-4">
         <span className="block font-display text-2xl font-bold">About {words}</span>
-        <span className="text-sm text-white/70">{count > WINDOWS ? "More than this whole block can show" : "One window for each"}</span>
+        <span className="text-sm text-white/70">{count >= WINDOWS ? more : `Every window is one ${each}`}</span>
       </p>
       <Flats lit={count} className="mx-auto w-full max-w-xs" />
       <div className="h-5" />

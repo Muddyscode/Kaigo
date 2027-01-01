@@ -7,6 +7,7 @@ import container from "../assets/container.webp";
 import helmet from "../assets/helmet.webp";
 import polo from "../assets/polo-front.webp";
 import tanker from "../assets/tanker.webp";
+import truck from "../assets/truck-cobalt.webp";
 import { homeFor, useAuth } from "../auth/AuthProvider";
 import { Changeover } from "../components/Changeover";
 import { FuelChoice, Presets, useLight } from "../components/Picker";
@@ -53,6 +54,8 @@ export function Landing() {
               <span className={`col-start-1 row-start-1 transition duration-300 ${on ? "translate-y-2 opacity-0" : ""}`}>They've taken light.</span>
               <span className={`col-start-1 row-start-1 transition duration-300 ${on ? "" : "-translate-y-2 opacity-0"}`}>
                 Up <span className="text-neon">Kaigo!</span>
+                <br />
+                We have light.
               </span>
             </p>
             <p className="mt-4 max-w-sm text-lg text-white/80">Petrol, diesel and cooking gas, brought to your gate. Pay, then watch it come.</p>
@@ -61,10 +64,10 @@ export function Landing() {
               <p className="max-w-32 text-sm text-white/70">{on ? "Everybody's fan is turning." : "Flip the changeover."}</p>
             </div>
           </section>
-          <div className="order-last -mt-10 pb-10 md:order-none md:mt-4 md:mb-28 md:pb-0">
+          <div className="order-last -mt-10 pb-10 md:order-none md:mt-4 md:mb-36 md:pb-0">
             <QuickOrder wake={() => light(true)} />
           </div>
-          <div className="pointer-events-none -mx-5 mt-4 h-64 md:absolute md:inset-x-[calc(50%-50vw)] md:bottom-0 md:-z-10 md:mx-0 md:h-96">
+          <div className="pointer-events-none -mx-5 mt-4 h-64 md:absolute md:inset-x-[calc(50%-50vw)] md:bottom-0 md:-z-10 md:mx-0 md:h-[21rem]">
             <Street on={on} />
           </div>
         </div>
@@ -111,6 +114,17 @@ export function Landing() {
           </Link>
         </section>
       </main>
+
+      {/* The blue is the edge of the truck picture, so it has no visible border. */}
+      <section className="overflow-hidden bg-[#002c9b] text-white">
+        <div className="mx-auto max-w-6xl px-5 pt-16 text-center md:pt-24">
+          <h2 className="mx-auto max-w-3xl text-4xl leading-none font-extrabold md:text-7xl">Never run out of power again</h2>
+          <Link to={user && user.role !== "USER" ? mine! : "/order"} className={`${buttonLook("go")} group mt-8`}>
+            {user && user.role !== "USER" ? "Go to my account" : "Start an order"} <Icon name="arrow" className="transition-transform group-hover:translate-x-1" />
+          </Link>
+          <img src={truck} alt="A Kaigo truck in cobalt and orange" width={1200} height={468} loading="lazy" className="drive-by mx-auto mt-6 w-full max-w-4xl" />
+        </div>
+      </section>
 
       <footer className="bg-navy text-white">
         <div className="mx-auto flex max-w-6xl flex-wrap items-end justify-between gap-8 px-5 py-12">
@@ -256,7 +270,7 @@ function FollowIt() {
 /** Nobody here gives a house number and stops. */
 function Directions() {
   return (
-    <div className="flex flex-col overflow-hidden rounded-3xl bg-crystal">
+    <div className="flex flex-col justify-between overflow-hidden rounded-3xl bg-crystal">
       <svg viewBox="0 0 520 300" className="w-full" aria-hidden="true">
         <path d="M0 236h520M150 0v300M392 0v236" stroke="#fff" strokeWidth="44" />
         <path d="M0 236h520M150 0v300M392 0v236" stroke="#dcdfe7" strokeWidth="2" strokeDasharray="12 14" />
@@ -287,7 +301,7 @@ function Directions() {
           <path d="M-7 0l5 5 9-10" fill="none" stroke="#0d1e3f" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
         </g>
       </svg>
-      <div className="p-6 pt-3 md:p-8 md:pt-3">
+      <div className="p-6 pt-3 md:p-8">
         <h2 className="text-2xl md:text-3xl">Describe it the way you'd tell a friend</h2>
         <p className="mt-2 max-w-md text-muted">"After the transformer, opposite Mama Bisi, the blue gate." The driver gets your words, and your number.</p>
       </div>
@@ -306,7 +320,7 @@ function Gate() {
         aria-expanded={open}
         aria-label={open ? "Close the gate" : "Open the gate"}
         onClick={() => setOpen(!open)}
-        className="group relative aspect-[520/300] w-full overflow-hidden bg-[#dfe5f2]"
+        className="group relative aspect-[520/300] w-full overflow-hidden bg-crystal"
       >
         <img src={polo} alt="The navy Kaigo shirt with a neon collar" width={900} height={1000} loading="lazy" className={`absolute top-3 left-1/2 w-[46%] -translate-x-1/2 transition-transform duration-500 ${open ? "" : "translate-y-3 group-hover:translate-y-1"}`} />
         <span className={`${leaf} left-0 border-t-8 border-r-2 border-t-[#2a3f70] border-r-night ${open ? "-translate-x-[92%]" : ""}`} />
