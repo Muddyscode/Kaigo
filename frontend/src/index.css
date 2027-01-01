@@ -2,6 +2,13 @@
 
 /* The Kaigo Energy brand kit (May 2025). Neon and solar are fills under navy text, never text on
    white: neither can be read there. */
+@font-face {
+  /* Syne draws its figures at different heights, so a price looks broken. These are Onest's. */
+  font-family: "Kaigo Figures";
+  src: url("./assets/fonts/onest-figures.woff2") format("woff2");
+  unicode-range: U+30-39, U+23, U+2C, U+20A6;
+}
+
 @theme {
   --color-cobalt: #0047ab;
   --color-cobalt-deep: #00357f;
@@ -12,14 +19,16 @@
   --color-line: #dcdfe7;
   --color-muted: #56617a;
   --color-danger: #b3261e;
+  /* Not in the kit: a house with the light on, and the night around it. */
+  --color-bulb: #ffc85a;
+  --color-night: #070f24;
 
-  --font-display: "Syne", sans-serif;
+  --font-display: "Kaigo Figures", "Syne", sans-serif;
   --font-sans: "Onest", sans-serif;
 
   --animate-rise: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-slosh: slosh 3.2s ease-in-out infinite;
   --animate-ping-once: ping-once 0.9s ease-out both;
-  --animate-arrive: arrive 1.5s cubic-bezier(0.12, 0.75, 0.2, 1) both;
   --animate-idle: idle 0.5s ease-in-out infinite alternate;
   --animate-tick: tick 0.5s 0.25s ease-out both;
   --animate-live: live 1.8s ease-in-out infinite;
@@ -30,10 +39,6 @@
   @keyframes slosh {
     from { transform: translateX(-60px); }
     to { transform: translateX(0); }
-  }
-  /* The truck drives in, then stands with its engine running. */
-  @keyframes arrive {
-    from { transform: translateX(-55%); }
   }
   @keyframes idle {
     to { transform: translateY(-1.5px); }
@@ -66,9 +71,77 @@
   }
 }
 
+/* The street. Everything that lights up hangs on data-on, and --d says how late. */
+.scene { --off: #0e1b38; }
+.scene text { user-select: none; }
+.scene .win { fill: var(--off); transition: fill 0.25s var(--d, 0ms); }
+.scene .frame { stroke: #0a1530; stroke-width: 1.6; fill: none; opacity: 0.55; }
+.scene .shade { stroke: #6b4a12; fill: none; opacity: 0; transition: opacity 0.3s var(--d, 0ms); }
+.scene .shade-fill { fill: #7a4b00; opacity: 0; transition: opacity 0.3s var(--d, 0ms); }
+.scene .lamp { fill: #42527a; transition: fill 0.3s var(--d, 0ms); }
+.scene .glow { opacity: 0; transition: opacity 1.4s 0.3s; }
+.scene .stars { opacity: 0.9; transition: opacity 1s; }
+.scene .beam { opacity: 0; transition: opacity 0.4s; }
+.scene .puffs circle { opacity: 0; transform-box: fill-box; }
+.scene .paint { fill: #b9431f; }
+.scene .sign { fill: #14244a; transition: fill 0.25s 0.62s; }
+.scene .sign-text { fill: #5d70a0; transition: fill 0.25s 0.62s; }
+.scene .drive-in { transform: translateX(-980px); }
+
+[data-on="true"] > .win, [data-on="true"] .win { fill: var(--color-bulb); animation: catch 0.55s var(--d, 0ms) linear backwards; }
+[data-on="true"] .win.tv { fill: #9fd0ff; }
+[data-on="true"] .shade { opacity: 0.75; }
+[data-on="true"] .shade-fill { opacity: 0.35; }
+.scene[data-on="true"] .lamp, .moving .lamp { fill: #fff3cf; }
+.scene[data-on="true"] .glow { opacity: 1; }
+.scene[data-on="true"] .stars { opacity: 0.35; }
+.scene[data-on="true"] .beam, .moving .beam { opacity: 1; }
+.scene[data-on="true"] .sign { fill: #39ff14; }
+.scene[data-on="true"] .sign-text { fill: #0d1e3f; }
+.scene[data-on="true"] .gen { animation: shake 0.14s linear infinite alternate; }
+.scene[data-on="true"] .puffs circle { animation: puff 1.8s var(--d, 0ms) ease-out infinite; }
+.scene[data-on="true"] .drive-in { transform: none; transition: transform 2.6s 0.5s cubic-bezier(0.15, 0.7, 0.2, 1); }
+.scene[data-on="true"] .moving .wheel { animation: spin 0.5s 0.5s linear 5; }
+.truck-spot { transition: transform 2.4s cubic-bezier(0.3, 0.1, 0.2, 1); }
+.truck-spot .moving { animation: idle 0.18s linear infinite alternate; }
+.truck-spot .moving .wheel { animation: spin 0.7s linear infinite; }
+.scene.coming .win { animation: live 1.4s var(--d) ease-in-out infinite; }
+
+.depot .canopy { fill: #ffe3a1; opacity: 0; transition: opacity 0.6s; }
+.depot[data-on="true"] .canopy { opacity: 0.16; }
+.streetlight .cone { fill: #ffe3a1; opacity: 0; transition: opacity 0.3s var(--d); }
+.streetlight .lamp { transition: fill 0.3s var(--d); }
+.streetlight[data-on="true"] .cone { opacity: 0.2; }
+.scene .streetlight[data-on="true"] .lamp { fill: #fff3cf; }
+.gate { transform-box: fill-box; transform-origin: 100% 50%; transition: transform 1s 1.6s ease-in-out; }
+.gate[data-open="true"] { transform: scaleX(0.12); }
+
+/* A bulb never just comes on here. It catches. */
+@keyframes catch {
+  0%, 18%, 34% { fill: var(--off); }
+  12%, 28%, 44% { fill: #b98a35; }
+  52% { fill: var(--off); }
+}
+@keyframes shake { to { transform: translate(0.8px, -0.8px); } }
+@keyframes puff {
+  0% { opacity: 0; transform: none; }
+  20% { opacity: 0.5; }
+  100% { opacity: 0; transform: translate(10px, -26px) scale(2.2); }
+}
+
 .leaflet-container { font-family: inherit; }
 /* The driver's pin glides to each new position instead of jumping. */
 .driver-pin { transition: transform 1s linear; }
+
+/* A scrolling row whose bar would only get in the way. */
+.no-bar { scrollbar-width: none; }
+
+/* The way to the gate draws itself as it comes into view. */
+.route { stroke-dasharray: 1; }
+@supports (animation-timeline: view()) {
+  .route { animation: draw linear both; animation-timeline: view(); animation-range: entry 60% cover 50%; }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+}
 
 /* Pictures settle into place as they scroll into view, where the browser can tie the two. */
 @supports (animation-timeline: view()) {

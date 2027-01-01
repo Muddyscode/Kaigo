@@ -16,9 +16,18 @@ const PATHS = {
   card: "M3.5 7.5a2 2 0 012-2h13a2 2 0 012 2v9a2 2 0 01-2 2h-13a2 2 0 01-2-2v-9zM3.5 10h17M7 15h3",
   again: "M4 12a8 8 0 0114-5.3L20 9M20 4v5h-5M20 12a8 8 0 01-14 5.3L4 15M4 20v-5h5",
   cross: "M6 6l12 12M18 6L6 18",
+  list: "M5 6h14M5 12h14M5 18h9",
+  person: "M12 12a4 4 0 100-8 4 4 0 000 8zM4.5 20.5c.6-4 3.6-6 7.5-6s6.9 2 7.5 6",
+  people: "M9 11.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7zM2.5 19.5c.5-3.4 3-5 6.5-5s6 1.6 6.5 5M16 11.3a3.3 3.3 0 000-6.4M18.5 14.8c1.8.7 2.8 2.300 3 4.700",
+  street: "M3.5 20.500v-9L9 7l5.500 4.500v9M14.500 20.500V8l6-1v13.500M2 20.500h20M7.500 20.500v-5h3v5",
+  tank: "M5 6.500c0-1.700 3-2.500 7-2.500s7 .8 7 2.500-3 2.500-7 2.500-7-.8-7-2.500zM5 6.500v11c0 1.700 3 2.500 7 2.500s7-.8 7-2.500v-11M5 12c0 1.700 3 2.500 7 2.500s7-.8 7-2.500",
+  truck: "M2.500 6.500h11v10h-11zM13.500 10h4l3.500 3.500v3h-7.500M7 19a2 2 0 100-4 2 2 0 000 4zM17.500 19a2 2 0 100-4 2 2 0 000 4z",
+  out: "M14 4.500h4a1.500 1.500 0 011.500 1.500v12a1.500 1.500 0 01-1.500 1.500h-4M10 8l-4 4 4 4M6 12h9",
 } as const;
 
-export function Icon({ name, size = 20, className = "" }: { name: keyof typeof PATHS; size?: number; className?: string }) {
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name, size = 20, className = "" }: { name: IconName; size?: number; className?: string }) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -97,7 +106,7 @@ export function Field({
 }
 
 export function Card({ className = "", children }: { className?: string; children: ReactNode }) {
-  return <div className={`rounded-2xl border border-line bg-white p-5 ${className}`}>{children}</div>;
+  return <div className={`rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgb(13_30_63/.06),0_8px_24px_-16px_rgb(13_30_63/.25)] ${className}`}>{children}</div>;
 }
 
 export function Problem({ error }: { error: unknown }) {
@@ -146,7 +155,7 @@ export function StatusBadge({ status }: { status: OrderStatus }) {
 export function Heading({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
     <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
-      <h1 className="text-3xl md:text-4xl">{children}</h1>
+      <h1 className="text-3xl md:text-5xl">{children}</h1>
       {action}
     </div>
   );

@@ -42,7 +42,7 @@ function List({ jobs }: { jobs: Order[] }) {
         <Link
           key={job.id}
           to={`/driver/jobs/${job.id}`}
-          className="block animate-rise rounded-2xl border border-line bg-white p-4 transition hover:border-cobalt"
+          className="block animate-rise rounded-3xl bg-white p-4 shadow-[0_1px_2px_rgb(13_30_63/.06)] transition hover:-translate-y-0.5 hover:shadow-lg"
         >
           <OrderRow order={job} detail={`${deliverBy(job)}, ${job.delivery_address}`} />
         </Link>

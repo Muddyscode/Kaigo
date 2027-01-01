@@ -11,7 +11,7 @@ from sqlalchemy import select, update
 from backend.app.core.config import Settings, settings
 from backend.app.core.limiter import visitor_address
 from backend.app.db import SessionLocal
-from backend.app.models import FuelStock, Order, User, UserRole
+from backend.app.models import FuelStock, Order, OrderStatus, User, UserRole
 from backend.app.services import demo
 from backend.app.web import serve_web_app
 from backend.tests.conftest import PASSWORD, add_user, auth_header, in_stock
@@ -104,3 +104,23 @@ async def test_what_visitors_leave_is_removed_after_a_day(shop, customer, driver
     assert {shared.id, recent.id, customer.id} <= people
     assert driver.id not in people
     assert await in_stock() == demo.FULL_TANK
+
+
+async def test_demo_opens_on_a_busy_evening(shop):
+    for name, email, role, _ in demo.ACCOUNTS:
+        await shared_account(name, email, role)
+    async with SessionLocal() as db:
+        await db.execute(update(FuelStock).values(quantity=demo.FULL_TANK))
+        await demo.tidy(db)
+        await demo.tidy(db)  # a second time adds nothing
+        orders = list(await db.scalars(select(Order)))
+        assert len(orders) == len(demo.NEIGHBOURS)
+        waiting = [order for order in orders if order.status is OrderStatus.PAID]
+        assert len(waiting) == 2
+        # Yesterday's evening goes, and a new one takes its place.
+        two_days_ago = datetime.now(UTC) - timedelta(days=2)
+        await db.execute(update(Order).values(created_at=two_days_ago))
+        await db.commit()
+        await demo.tidy(db)
+        today = await db.scalars(select(Order.created_at))
+        assert all(placed_at > two_days_ago + timedelta(days=1) for placed_at in today)

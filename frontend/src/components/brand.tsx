@@ -3,7 +3,7 @@ import type { FuelType } from "../api/client";
 import canGreen from "../assets/can-green.webp";
 import canOrange from "../assets/can-orange.webp";
 
-const MARK =
+export const MARK =
   "M0 0H116V146L253 0H385L234 176L385 325L234 482H96L234 331L147 247C116 241 124 285 193 331L146 375H0Z";
 
 export function Mark({ className }: { className?: string }) {

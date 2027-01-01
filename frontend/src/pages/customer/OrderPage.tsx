@@ -5,11 +5,12 @@ import { api, type OrderDetail, type OrderStatus } from "../../api/client";
 import { useConfig, useOrder } from "../../api/queries";
 import { useOrderUpdates } from "../../api/useOrderUpdates";
 import polo from "../../assets/polo-back.webp";
-import truck from "../../assets/truck-cobalt.webp";
 import { FuelPicture } from "../../components/brand";
 import { TrackingMap } from "../../components/Map";
-import { Button, Card, Icon, Problem, StatusBadge, Waiting, buttonLook } from "../../components/ui";
+import { Trip } from "../../components/street";
+import { Button, Card, Icon, Problem, Waiting, buttonLook } from "../../components/ui";
 import { FUEL, amount, deliverBy, naira, when } from "../../lib/format";
+import { USES, inWords, lasts, useOf } from "../../lib/light";
 
 /** Named as things that happened, unlike the badges, which say what is going on now. */
 const JOURNEY: [OrderStatus, string][] = [
@@ -22,6 +23,28 @@ const JOURNEY: [OrderStatus, string][] = [
 
 const NOT_DELIVERED: typeof JOURNEY = [...JOURNEY.slice(0, -1), ["UNDELIVERED", "Could not be delivered"]];
 
+function headline(order: OrderDetail): [string, string] {
+  const fuel = `${amount(order.quantity, order.unit)} of ${FUEL[order.fuel_type].toLowerCase()}`;
+  const { each } = USES[order.fuel_type];
+  const lights = inWords(lasts(order.quantity, useOf(order.fuel_type, "")), each);
+  switch (order.status) {
+    case "PENDING":
+      return ["Pay to send it out", `${fuel} is waiting at the station.`];
+    case "PAID":
+      return ["Finding a driver", `${fuel} is yours. Nobody else can buy it.`];
+    case "ACCEPTED":
+      return [`${order.driver_name} is coming`, "Loading at the station now."];
+    case "IN_PROGRESS":
+      return ["On the way", `${order.driver_name} has left the station.`];
+    case "DELIVERED":
+      return ["Up Kaigo!", `Your ${fuel} is in. About ${lights}.`];
+    case "UNDELIVERED":
+      return ["We couldn't deliver it", "The fuel went back to the station."];
+    case "CANCELLED":
+      return ["Cancelled", order.history.at(-1)?.note ?? "This order was cancelled."];
+  }
+}
+
 export default function OrderPage() {
   const { id } = useParams();
   const order = useOrder(id);
@@ -31,39 +54,50 @@ export default function OrderPage() {
   const moving = data.status === "ACCEPTED" || data.status === "IN_PROGRESS";
   const located = moving && data.last_latitude !== null && data.last_longitude !== null;
   const problem = data.failed_deliveries.at(-1);
+  const [title, text] = headline(data);
 
   return (
     <>
-      <Link to="/app" className="inline-flex items-center gap-1.5 text-sm font-medium text-muted hover:text-navy">
-        <Icon name="back" size={16} /> Your orders
-      </Link>
-      <div className="mt-4 mb-6 flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-3xl md:text-4xl">Order #{data.id}</h1>
-        <div className="flex items-center gap-3">
-          {live && moving && (
-            <span className="flex items-center gap-1.5 text-sm text-muted">
-              <span className="size-2 animate-live rounded-full bg-neon ring-1 ring-navy/30" /> Live
-            </span>
-          )}
-          <StatusBadge status={data.status} />
-        </div>
+      <div className="mb-4 flex items-center justify-between gap-4 text-sm font-medium text-muted">
+        <Link to="/app" className="inline-flex items-center gap-1.5 hover:text-navy">
+          <Icon name="back" size={16} /> Your orders
+        </Link>
+        <span>Order #{data.id}</span>
       </div>
+
+      <section className="mb-5 overflow-hidden rounded-3xl bg-night text-white md:grid md:grid-cols-[1.35fr_1fr] md:items-center" aria-live="polite">
+        <Trip status={data.status} className="w-full" />
+        <div key={data.status} className="animate-rise p-5 sm:p-7">
+          {live && moving && (
+            <p className="mb-2 flex items-center gap-1.5 text-sm text-white/70">
+              <span className="size-2 animate-live rounded-full bg-neon" /> Live
+            </p>
+          )}
+          <h1 className="text-3xl md:text-5xl">{title}</h1>
+          <p className="mt-2 text-white/80">{text}</p>
+          {data.status === "DELIVERED" && (
+            <Link to={`/order?fuel=${data.fuel_type}&quantity=${data.quantity}`} className={`${buttonLook("go", "sm")} mt-5`}>
+              <Icon name="again" size={16} /> Order again
+            </Link>
+          )}
+        </div>
+      </section>
 
       <div className="grid gap-5 md:grid-cols-[1fr_20rem] md:items-start">
         <div className="space-y-5">
           {data.refund_due_kobo > 0 && (
-            <p role="status" className="rounded-2xl bg-solar p-4 text-navy">
+            <p role="status" className="rounded-3xl bg-solar p-5 text-navy">
               {data.status === "UNDELIVERED"
                 ? `We could not deliver this order. We owe you ${naira(data.refund_due_kobo)} and will return it.`
                 : `A payment of ${naira(data.refund_due_kobo)} reached us but could not be used for this order. We owe it back to you.`}
             </p>
           )}
           {data.refunded_kobo > 0 && (
-            <div role="status" className="flex animate-rise items-center gap-4 rounded-2xl bg-navy p-5 text-white">
+            <div role="status" className="flex animate-rise items-center gap-4 rounded-3xl bg-cobalt p-5 text-white">
               <Icon name="again" size={28} className="text-neon" />
               <p>
                 <span className="block font-display text-xl font-bold">{naira(data.refunded_kobo)} is back with you</span>
-                <span className="text-white/75">
+                <span className="text-white/80">
                   {data.failed_deliveries.length > 1
                     ? "Two drivers tried and could not deliver."
                     : "The driver could not deliver, and nobody else was free to try."}
@@ -72,27 +106,21 @@ export default function OrderPage() {
             </div>
           )}
           {moving && problem && (
-            <p role="status" className="rounded-2xl border border-solar bg-solar/10 p-4">
+            <p role="status" className="rounded-3xl bg-bulb/35 p-5">
               The first driver could not deliver: {problem.reason.toLowerCase()}. {data.driver_name} is bringing it now.
             </p>
           )}
           {data.status === "PENDING" && <Pay order={data} />}
           {located && <TrackingMap lat={data.last_latitude!} lng={data.last_longitude!} />}
-          {data.status === "IN_PROGRESS" && !located && (
-            <div className="overflow-hidden rounded-2xl bg-[#002c9b]">
-              <img src={truck} alt="" width={1200} height={468} className="w-full animate-arrive" />
-            </div>
-          )}
-          {data.status === "ACCEPTED" && (
-            <div className="grid animate-rise grid-cols-[1fr_9rem] items-center overflow-hidden rounded-2xl bg-cobalt text-white sm:grid-cols-[1fr_13rem]">
-              <p className="p-5">
-                <span className="block font-display text-xl font-bold sm:text-2xl">{data.driver_name} is coming</span>
-                <span className="mt-1 block text-white/80">Look for this shirt before you open the gate.</span>
+          {moving && (
+            <div className="grid animate-rise grid-cols-[1fr_9rem] items-center overflow-hidden rounded-3xl bg-cobalt text-white sm:grid-cols-[1fr_13rem]">
+              <p className="p-5 sm:p-7">
+                <span className="block font-display text-xl font-bold sm:text-2xl">Check the shirt</span>
+                <span className="mt-1 block text-white/80">{data.driver_name} is wearing this. Look before you open the gate.</span>
               </p>
-              <img src={polo} alt="A navy shirt with the Kaigo Energy badge on the back" width={800} height={931} className="h-44 w-full object-cover sm:h-52" />
+              <img src={polo} alt="A navy shirt with the Kaigo Energy badge on the back" width={800} height={931} className="h-40 w-full object-cover sm:h-48" />
             </div>
           )}
-          {data.status === "DELIVERED" && <Delivered order={data} />}
           <Card>
             <Journey order={data} />
           </Card>
@@ -102,10 +130,9 @@ export default function OrderPage() {
           <div className="flex items-center gap-4">
             <FuelPicture fuel={data.fuel_type} className="h-24 w-auto" />
             <div>
-              <p className="text-2xl font-semibold tracking-tight">{naira(data.total_kobo)}</p>
+              <p className="font-display text-2xl font-bold">{naira(data.total_kobo)}</p>
               <p className="text-sm text-muted">
-                {amount(data.quantity, data.unit)} of {FUEL[data.fuel_type].toLowerCase()} at{" "}
-                {naira(data.unit_price_kobo)}
+                {amount(data.quantity, data.unit)} of {FUEL[data.fuel_type].toLowerCase()} at {naira(data.unit_price_kobo)}
               </p>
             </div>
           </div>
@@ -118,27 +145,6 @@ export default function OrderPage() {
         </Card>
       </div>
     </>
-  );
-}
-
-function Delivered({ order }: { order: OrderDetail }) {
-  return (
-    <div className="flex animate-rise items-center gap-5 overflow-hidden rounded-2xl bg-navy p-5 text-white sm:p-7">
-      <div className="relative shrink-0">
-        <FuelPicture fuel={order.fuel_type} className="h-32 w-auto sm:h-40" />
-        <span className="absolute -right-3 -bottom-2 grid size-12 animate-ping-once place-items-center rounded-full bg-neon text-navy">
-          <svg viewBox="0 0 24 24" className="size-7" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <path d="M5 12.5l4.5 4.5L19 7.5" strokeDasharray="24" className="animate-tick" />
-          </svg>
-        </span>
-      </div>
-      <div>
-        <p className="font-display text-2xl font-bold sm:text-3xl">Power's back</p>
-        <Link to={`/order?fuel=${order.fuel_type}&quantity=${order.quantity}`} className={`${buttonLook("go", "sm")} mt-4`}>
-          <Icon name="again" size={16} /> Order again
-        </Link>
-      </div>
-    </div>
   );
 }
 
@@ -167,8 +173,8 @@ function Pay({ order }: { order: OrderDetail }) {
 
   const busy = simulate.isPending || cancel.isPending || card.isPending || confirm.isPending;
   return (
-    <Card className="border-cobalt">
-      <h2 className="text-xl">Pay <span className="font-sans font-semibold">{naira(order.total_kobo)}</span> to confirm</h2>
+    <Card className="ring-2 ring-cobalt">
+      <h2 className="text-2xl">{naira(order.total_kobo)}</h2>
       <p className="mt-1 text-sm text-muted">
         {confirm.isPending
           ? "Checking your payment..."
