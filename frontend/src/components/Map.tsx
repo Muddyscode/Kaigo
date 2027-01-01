@@ -20,7 +20,7 @@ function Follow({ lat, lng }: { lat: number; lng: number }) {
 
 export function TrackingMap({ lat, lng }: { lat: number; lng: number }) {
   return (
-    <div className="isolate h-72 overflow-hidden rounded-2xl border border-line">
+    <div className="isolate h-72 overflow-hidden rounded-3xl">
       <MapContainer center={[lat, lng]} zoom={14} className="size-full" scrollWheelZoom={false}>
         <TileLayer
           attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'

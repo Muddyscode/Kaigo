@@ -47,8 +47,8 @@ export function Job() {
         <p className="flex gap-3">
           <Icon name="clock" className="text-cobalt" /> {deliverBy(data)}
         </p>
-        <p className="flex gap-3">
-          <Icon name="pin" className="text-cobalt" /> {data.delivery_address}
+        <p className="flex gap-3 rounded-2xl bg-crystal p-4 text-lg font-medium">
+          <Icon name="pin" className="mt-1 text-cobalt" /> {data.delivery_address}
         </p>
         <div className="flex flex-wrap items-center gap-3">
           <a
@@ -70,7 +70,7 @@ export function Job() {
       </Card>
 
       {data.status === "IN_PROGRESS" && (
-        <div className="mt-4 rounded-2xl border border-line bg-white p-4 text-sm">
+        <div className="mt-4 rounded-3xl bg-white p-4 text-sm">
           <p className="flex items-center gap-2.5">
             <Icon name="signal" className={problem ? "text-danger" : "animate-live text-cobalt"} />
             {problem ?? "The customer can see where you are."}

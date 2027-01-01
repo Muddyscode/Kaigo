@@ -37,7 +37,7 @@ function TankCard({ tank }: { tank: Tank }) {
           <h2 className="text-xl">{FUEL[tank.fuel_type]}</h2>
           <p className="text-muted tabular-nums">{amount(tank.quantity, tank.unit)} available</p>
         </div>
-        <Field label="Set to" type="number" min={0} step="0.01" required placeholder={tank.unit === "kg" ? "Kilos" : "Liters"} value={quantity} onValue={setQuantity} />
+        <Field label="Set to" type="number" min={0} step="0.01" required placeholder={tank.unit === "kg" ? "Kilos" : "Litres"} value={quantity} onValue={setQuantity} />
         <Problem error={save.error} />
         <Button type="submit" size="sm" busy={save.isPending}>
           Save

@@ -12,7 +12,7 @@ from backend.app.core.config import settings
 from backend.app.core.security import hash_password
 from backend.app.db import SessionLocal, engine
 from backend.app.models import User
-from backend.app.services.demo import ACCOUNTS, FULL_TANK
+from backend.app.services.demo import ACCOUNTS, FULL_TANK, stage
 from backend.app.services.stock import list_stock
 
 
@@ -36,6 +36,7 @@ async def seed() -> None:
             if tank.quantity == 0:
                 tank.quantity = FULL_TANK
         await db.commit()
+        await stage(db)
     await engine.dispose()
     print("Demo accounts, all with the password in SEED_PASSWORD:")
     for _, email, role, _ in ACCOUNTS:

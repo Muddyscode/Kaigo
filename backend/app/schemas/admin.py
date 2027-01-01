@@ -44,7 +44,7 @@ class AdminAction(BaseModel):
 
 class DashboardStats(BaseModel):
     orders_by_status: dict[OrderStatus, int]
-    # One line per fuel: liters and kilograms cannot be added together.
+    # One line per fuel: litres and kilograms cannot be added together.
     delivered: list[StockPublic]
     revenue_kobo: int
     stock: list[StockPublic]

@@ -78,7 +78,7 @@ stateDiagram-v2
 | [`api/v1/`](backend/app/api/v1) | Thin routes: who is asking, what shape is the input. No rules live here. |
 | [`services/failed_delivery.py`](backend/app/services/failed_delivery.py) | Sending a second driver, or giving the fuel and the money back. |
 | [`services/stock.py`](backend/app/services/stock.py) | What is sold, in which unit, at what price, and how much is left. |
-| [`tests/`](backend/tests) | 147 tests, 13 of them races. |
+| [`tests/`](backend/tests) | 148 tests, 13 of them races. |
 | [`frontend/`](frontend/src) | React and TypeScript, one app for all three roles. |
 
 FastAPI, async SQLAlchemy 2, PostgreSQL, Alembic, React 19, Tailwind 4.

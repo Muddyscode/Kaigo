@@ -121,7 +121,7 @@ class Order(Base):
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
     driver_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), index=True)
     fuel_type: Mapped[FuelType] = mapped_column(Enum(FuelType, native_enum=False, length=32))
-    # Liters, or kilograms of cooking gas. services/stock.py knows which.
+    # Litres, or kilograms of cooking gas. services/stock.py knows which.
     quantity: Mapped[Decimal] = mapped_column(Numeric(12, 2))
     unit_price_kobo: Mapped[int] = mapped_column(Integer)
     total_kobo: Mapped[int] = mapped_column(BigInteger)

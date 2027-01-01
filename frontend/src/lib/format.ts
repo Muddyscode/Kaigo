@@ -25,8 +25,8 @@ export function amount(quantity: number, unit: string): string {
   return `${quantity.toLocaleString("en-NG")} ${unit}`;
 }
 
-/** "a liter" reads better than "per L". */
-export const EACH: Record<string, string> = { L: "a liter", kg: "a kilo" };
+/** "a litre" reads better than "per L". */
+export const EACH: Record<string, string> = { L: "a litre", kg: "a kilo" };
 
 export function when(iso: string): string {
   return new Date(iso).toLocaleString("en-NG", {
@@ -40,6 +40,11 @@ export function when(iso: string): string {
 
 export function deliverBy(order: Order): string {
   return order.scheduled_time ? when(order.scheduled_time) : "As soon as possible";
+}
+
+/** For a line in a list, which only mentions a time when somebody chose one. */
+export function dueAt(order: Order): string {
+  return order.scheduled_time ? `, for ${when(order.scheduled_time)}` : "";
 }
 
 export function message(error: unknown): string {

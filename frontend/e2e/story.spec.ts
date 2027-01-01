@@ -17,7 +17,7 @@ async function shot(page: Page, name: string) {
   await page.waitForTimeout(900); // let the entrance animations finish
   const tooWide = await page.evaluate(() => document.body.scrollWidth - innerWidth);
   expect(tooWide, `${name} scrolls sideways`).toBeLessThanOrEqual(0);
-  await page.screenshot({ path: `e2e/shots/${name}.png`, fullPage: true });
+  await page.screenshot({ path: `e2e/shots/${name}.png`, fullPage: true, animations: "disabled" });
 }
 
 /** Everyone gets their own browser profile, as they would have their own device. */
@@ -48,7 +48,14 @@ test("an order from first press to delivered", async ({ browser, page: visitor }
   await visitor.setViewportSize(LAPTOP);
   await visitor.goto("/");
   await expect(visitor.getByText("₦1,500")).toBeVisible();
+  await visitor.screenshot({ path: "e2e/shots/landing-dark-laptop.png" });
+  await visitor.getByRole("switch").click();
+  await expect(visitor.getByRole("switch")).toBeChecked();
+  await visitor.waitForTimeout(4000);
   await shot(visitor, "landing-laptop");
+  await visitor.getByRole("button", { name: "Open the gate" }).click();
+  await visitor.waitForTimeout(900);
+  await visitor.screenshot({ path: "e2e/shots/gate-laptop.png" });
   await visitor.setViewportSize(PHONE);
   await shot(visitor, "landing-phone");
 
@@ -57,6 +64,8 @@ test("an order from first press to delivered", async ({ browser, page: visitor }
   await customer.getByText("Diesel", { exact: true }).click();
   await customer.getByRole("button", { name: "50 L" }).click();
   await customer.getByRole("button", { name: "Use an example address" }).click();
+  await customer.getByRole("button", { name: "Compound gen" }).click();
+  await expect(customer.getByText("About 25 hours of light").first()).toBeVisible();
   await expect(customer.getByText("₦55,750")).toBeVisible();
   await shot(customer, "order-phone");
   await customer.setViewportSize(LAPTOP);
@@ -71,7 +80,8 @@ test("an order from first press to delivered", async ({ browser, page: visitor }
   const id = customer.url().split("/").at(-1);
 
   const admin = await open(browser, "Admin");
-  await expect(admin.getByText(/needs? a driver/)).toBeVisible();
+  await expect(admin.getByRole("heading", { name: /needs? a driver/ })).toBeVisible();
+  await expect(admin.getByLabel(`Driver for order ${id}`)).toBeVisible();
   await shot(admin, "board-laptop");
   await admin.getByRole("link", { name: "Orders" }).click();
   await admin.getByLabel(`Driver for order ${id}`).selectOption({ label: "Kaigo Driver" });
@@ -103,7 +113,8 @@ test("an order from first press to delivered", async ({ browser, page: visitor }
   await shot(customer, "tracking-phone");
 
   await driver.getByRole("button", { name: "Delivered" }).click();
-  await expect(customer.getByText("Power's back")).toBeVisible();
+  await expect(customer.getByText("Up Kaigo!")).toBeVisible();
+  await customer.waitForTimeout(3000);
   await expect(customer.getByAltText("Driver")).toHaveCount(0);
   await shot(customer, "delivered-phone");
 });
@@ -137,7 +148,7 @@ test("two drivers fail, so the customer is refunded, all in one window", async (
 
   await become(page, "Customer");
   await page.goto(order);
-  await expect(page.getByText("Second Driver is bringing it now")).toBeVisible();
+  await expect(page.getByText(/Second Driver is bringing it now/)).toBeVisible();
   await shot(page, "second-driver-phone");
 
   await become(page, "Driver 2");
@@ -151,14 +162,14 @@ test("two drivers fail, so the customer is refunded, all in one window", async (
   await become(page, "Customer");
   await page.goto(order);
   await expect(page.getByText("₦18,750 is back with you")).toBeVisible();
-  await expect(page.getByText("Could not be delivered")).toBeVisible();
+  await expect(page.getByText("We couldn't deliver it")).toBeVisible();
   await shot(page, "refunded-phone");
 });
 
 test("a new customer orders before saying who they are, then cancels", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await page.goto("/");
-  await page.getByRole("link", { name: "Order now" }).first().click();
+  await page.getByRole("link", { name: "Order now" }).click();
   await page.getByLabel("Where to").fill("3 Allen Avenue, Ikeja, opposite the market");
   await page.getByRole("button", { name: "Pick a time" }).click();
   await expect(page.getByLabel("Day and time")).toBeVisible();
@@ -185,7 +196,7 @@ test("a new customer orders before saying who they are, then cancels", async ({ 
   await page.getByRole("button", { name: "Place order" }).click();
 
   await page.getByRole("button", { name: "Cancel order" }).click();
-  await expect(page.getByText("Cancelled by the customer")).toBeVisible();
+  await expect(page.getByText("Cancelled by the customer", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
