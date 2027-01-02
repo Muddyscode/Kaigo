@@ -11,7 +11,7 @@ export default async function jobs(root, { signal }) {
     const done = all.filter(({ status }) => status === "DELIVERED");
     const open = all.filter(({ status }) => status !== "DELIVERED");
     render(root, html`<div class="wrap"><header class="heading"><h1>Your jobs</h1></header>
-      ${open.length ? list(open) : html`<div class="no-jobs"><img src="/img/helmet.webp" alt="" width="900" height="673"><p class="display">No open jobs</p></div>`}
+      ${open.length ? list(open) : html`<div class="no-jobs"><p class="display">No open jobs</p><img src="/img/helmet.webp" alt="" width="900" height="673"></div>`}
       ${done.length > 0 && html`<h2 class="later">Delivered</h2>${list(done)}`}</div>`);
   }
   await load();

@@ -53,8 +53,8 @@ export async function orderList(root, { path, row, empty }, signal) {
 /** A driver for a paid order, or the order back from its driver */
 export function assign(order, drivers) {
   if (order.status === "PAID") {
-    return html`<label class="choose"><span class="hide">Driver for order ${order.id}</span>
-      <select data-order="${order.id}"><option value="" selected disabled>${drivers.length ? "Choose a driver" : "No drivers working"}</option>${drivers.map(({ id, name }) => html`<option value="${id}">${name}</option>`)}</select></label>`;
+    return html`<span class="choose">
+      <select aria-label="Driver for order ${order.id}" data-order="${order.id}"><option value="" selected disabled>${drivers.length ? "Choose a driver" : "No drivers working"}</option>${drivers.map(({ id, name }) => html`<option value="${id}">${name}</option>`)}</select></span>`;
   }
   if (order.status === "ACCEPTED" || order.status === "IN_PROGRESS") {
     return html`<span class="with">${order.driver_name}<button type="button" class="button plain short" data-do="takeBack" data-order="${order.id}">Take back</button></span>`;

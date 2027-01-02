@@ -72,6 +72,11 @@ test("an order from first press to delivered", async ({ browser, page: visitor }
   await visitor.getByText("Describe it the way").scrollIntoViewIfNeeded();
   await visitor.waitForTimeout(600);
   await visitor.screenshot({ path: "shots/directions-laptop.png" });
+  // The commonest laptop: 1366 by 768, less what the browser takes
+  await visitor.setViewportSize({ width: 1366, height: 645 });
+  await visitor.evaluate(() => scrollTo(0, 0));
+  await visitor.waitForTimeout(600);
+  await visitor.screenshot({ path: "shots/landing-small-laptop.png" });
   await visitor.setViewportSize(PHONE);
   await shot(visitor, "landing-phone");
 
@@ -131,7 +136,7 @@ test("an order from first press to delivered", async ({ browser, page: visitor }
   await driver.getByRole("button", { name: "Delivered" }).click();
   await expect(customer.getByText("Up Kaigo!")).toBeVisible();
   await customer.waitForTimeout(3000);
-  await expect(customer.getByAltText("Driver")).toHaveCount(0);
+  await expect(customer.getByAltText("Driver")).toBeHidden();
   await shot(customer, "delivered-phone");
   await customer.setViewportSize(LAPTOP);
   await shot(customer, "delivered-laptop");
@@ -166,7 +171,7 @@ test("two drivers fail, so the customer is refunded, all in one window", async (
 
   await become(page, "Customer");
   await page.goto(order);
-  await expect(page.getByText("Second Driver is bringing it now")).toBeVisible();
+  await expect(page.getByText("We sent a second driver")).toBeVisible();
   await shot(page, "second-driver-phone");
 
   await become(page, "Driver 2");

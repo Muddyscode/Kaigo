@@ -52,11 +52,19 @@
     .headline { font-size: clamp(3.6rem, 6.1vw, 5.4rem); }
     .changeover { width: 13rem; }
   }
-  .pump { grid-area: 2 / 2; width: 25rem; align-self: start; margin: 0.5rem var(--edge) 9rem 0; z-index: 1; }
+  .pump { grid-area: 2 / 2; width: 25rem; align-self: start; margin: 0.5rem var(--edge) 5rem 0; z-index: 1; }
   .hose { display: block; position: absolute; left: -5.3rem; top: 1.5rem; width: 5.5rem; height: auto; z-index: -1; }
-  .hero .night-street { grid-column: 1 / -1; grid-row: 2; align-self: end; height: 21.5rem; margin: 0; }
+  .hero .night-street { grid-column: 1 / -1; grid-row: 2; align-self: end; height: 19rem; margin: 0; }
   .say { grid-area: 2 / 1; }
-  .say { padding-bottom: 20rem; }
+  .say { padding-bottom: 14.5rem; }
+}
+/* A laptop with little height still sees the street, and the tanker driving in */
+@media (min-width: 56rem) and (max-height: 47rem) {
+  .hero { min-height: 100dvh; }
+  .top { padding-block: 0.8rem; }
+  .say { padding: 0.8rem 2rem 10.5rem var(--edge); .headline { font-size: 3.6rem; } .sub { margin-top: 0.8rem; font-size: 1.05rem; } .switch { margin-top: 0.9rem; } .changeover { width: 9.5rem; } }
+  .pump { margin: 0 var(--edge) 4rem 0; .meter { padding: 0.6rem 1rem 0.7rem; } h2 { margin: 0.7rem 0 0.5rem; } .can { height: 4.2rem; } .fuels label { padding-block: 0.7rem 0.55rem; } .runs { margin: 0.6rem 0 0.7rem; } .button { min-height: 2.8rem; } }
+  .hero .night-street { height: 15rem; }
 }
 
 /* One press in */
@@ -76,6 +84,7 @@
 
 /* Following it home */
 .follow {
+  overflow: hidden;
   background: var(--night); color: #fff;
   .words { padding: 3rem var(--edge) 1.5rem; }
   h2 { font-size: clamp(2.4rem, 6vw, 4.5rem); font-weight: 800; line-height: 0.96; }
@@ -94,11 +103,11 @@
   .follow .words { display: contents; }
   .follow h2 { grid-area: 1 / 1; z-index: 1; padding: 4rem 0 0 var(--edge); }
   .follow .road { grid-area: 1 / 1; align-self: end; padding-top: 5rem; }
-  .follow ol { grid-area: 1 / 2; align-self: end; margin: 4rem var(--edge) 3.5rem 2.5rem; min-height: 24rem; }
+  .follow ol { grid-area: 1 / 2; z-index: 1; margin: 4rem var(--edge) 6.5rem 2.5rem; min-height: 21rem; }
 }
 
 .pair { display: grid; }
-.directions { background: var(--crystal); }
+.directions { background: #f1e9db; .quiet { color: #5a5348; } }
 .directions svg { width: 100%; font: 600 16px var(--text); }
 .directions .route { stroke-dasharray: 1; }
 .pair .words { padding: 1.6rem var(--edge) 2.6rem; max-width: 40rem; h2 { font-size: clamp(1.8rem, 3.6vw, 2.9rem); font-weight: 800; } p { margin-top: 0.8rem; font-size: 1.075rem; } }

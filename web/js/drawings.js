@@ -168,7 +168,7 @@ const SPOT = { ACCEPTED: 64, IN_PROGRESS: 176, DELIVERED: 232 };
 /** One order, from the filling station to the gate. Drawn once: after that setTrip moves it, so the
  *  truck drives from where it was. */
 export const trip = (status) => html`<svg viewBox="0 0 520 250" class="scene trip" aria-hidden="true" ${tripState(status)}>
-  <path d="M0 160h50v-22h40v12h40v-34h40v26h60v-20h40v30h50v-44h34v20h60v-30h50v40h56v82H0z" fill="#0a1530"/>
+  <path d="M0 160h50v-22h40v12h40v-34h40v26h60v-20h40v30h50v-44h34v20h60v-30h50v40h56v10h46v-36h70v24h50v-50h60v62h80v-30h60v20h90v-44h70v36h120v-20h74v120H0z" fill="#0a1530"/>
   <g class="station">
     <path d="M0 84h132v20H0z" fill="#0047ab"/><path d="M0 101h132v4H0z" fill="#39ff14"/>
     <text x="14" y="98" font-size="12" fill="#f4f4f6" class="brand-text">Kaigo</text>
@@ -185,11 +185,11 @@ export const trip = (status) => html`<svg viewBox="0 0 520 250" class="scene tri
   ${pane(392, 106, 26, 30, 0, "drape")}${pane(428, 106, 26, 30, 220, "fan")}${pane(464, 106, 26, 30, 430, "person")}
   ${pane(428, 160, 26, 30, 120, "tv")}${pane(464, 160, 26, 30, 330, "drape")}
   <path d="M378 148h124" stroke="#31497f" stroke-width="3"/>
-  <path d="M396 174h124v36H396z" fill="#2a3f70"/><path d="M396 174h124" stroke="#3c5591" stroke-width="3"/>
+  <path d="M396 174h152v36H396z" fill="#2a3f70"/><path d="M396 174h152" stroke="#3c5591" stroke-width="3"/>
   <g class="gate"><path d="M356 170h40v40h-40z" fill="#0b2a66" stroke="#0047ab" stroke-width="2.5"/><path d="M376 170v40M356 190h40" stroke="#0047ab" stroke-width="1.5"/></g>
   ${gen(466, 188)}
-  <path d="M0 210h520v40H0z" fill="#0b1224"/><path d="M0 210h520" stroke="#26365c" stroke-width="2.5"/>
-  <path d="M6 231h520" stroke="#33466f" stroke-width="2" stroke-dasharray="22 26"/>
+  <path d="M0 210h1240v40H0z" fill="#0b1224"/><path d="M0 210h1240" stroke="#26365c" stroke-width="2.5"/>
+  <path d="M6 231h1234" stroke="#33466f" stroke-width="2" stroke-dasharray="22 26"/>
   <g class="truck-spot"><g transform="translate(0 178) scale(.78)">${tanker()}</g></g>
 </svg>`;
 

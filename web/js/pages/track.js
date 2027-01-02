@@ -31,7 +31,7 @@ function news(order) {
   return html`
     ${order.refund_due_kobo > 0 && html`<p class="news owed" role="status">${order.status === "UNDELIVERED" ? `We owe you ${due} for this order and will return it` : `${due} reached us too late for this order, so we owe it back to you`}</p>`}
     ${order.refunded_kobo > 0 && html`<p class="news returned" role="status"><b class="display">${naira(order.refunded_kobo)} is back with you</b>${order.failed_deliveries.length > 1 ? "Two drivers tried and could not deliver" : "The driver could not deliver, and nobody else was free to try"}</p>`}
-    ${problem && order.status !== "UNDELIVERED" && order.driver_name && order.status !== "DELIVERED" && html`<p class="news second" role="status"><b class="display">${order.driver_name} is bringing it now</b>The first driver could not deliver: ${plain(problem.reason).toLowerCase()}</p>`}`;
+    ${problem && order.status !== "UNDELIVERED" && order.driver_name && order.status !== "DELIVERED" && html`<p class="news second" role="status"><b class="display">We sent a second driver</b>The first one could not deliver: ${plain(problem.reason).toLowerCase()}</p>`}`;
 }
 
 /** The road ahead, with the time each step happened */

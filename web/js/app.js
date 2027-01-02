@@ -96,8 +96,9 @@ async function show() {
 function frame() {
   const { user } = auth;
   const links = user ? LINKS[user.role] : [];
-  const here = location.pathname;
-  const anchors = (withIcon) => links.map(([path, label, name]) => html`<a href="${path}" ${path === here && html`aria-current="page"`}>${withIcon && icon(name, 22)}${label}</a>`);
+  // An order belongs under Orders, and a job under Jobs
+  const inside = links.findLast(([path]) => `${location.pathname}/`.startsWith(`${path}/`))?.[0];
+  const anchors = (withIcon) => links.map(([path, label, name]) => html`<a href="${path}" ${path === inside && html`aria-current="page"`}>${withIcon && icon(name, 22)}${label}</a>`);
   const tabs = links.length > 1;
 
   render($("demo"), user && offer.demo_mode && html`<span class="small wide-only">Demo as</span>${Object.entries(PEOPLE).map(([who, { name, email }]) => html`<button type="button" data-do="become" data-who="${who}" aria-pressed="${user.email === email}">${name}</button>`)}<span id="demo-trouble"></span>`);

@@ -29,7 +29,7 @@ const shown = new WeakMap();
 /** Puts markup on the page, and does nothing when it is what the page already shows. A list that
  *  refreshes every few seconds therefore never closes a menu somebody has open. */
 export function render(element, markup) {
-  const text = safe(markup);
+  const text = safe(markup).trim();
   if (shown.get(element) === text) return false;
   shown.set(element, text);
   element.innerHTML = text;

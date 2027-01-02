@@ -1,6 +1,6 @@
 /* The street. Everything that lights up hangs on data-on, and --d says how late. */
 
-.scene { --off: #0e1b38; width: 100%; font-family: var(--text); }
+.scene { --off: #0e1b38; overflow: visible; width: 100%; font-family: var(--text); }
 .scene text { user-select: none; }
 .scene .brand-text { font-family: "Syne", sans-serif; font-weight: 800; }
 .scene .win { fill: var(--off); transition: fill 0.25s var(--d, 0ms); }
@@ -36,9 +36,9 @@
 .station .canopy { fill: #ffe3a1; opacity: 0; transition: opacity 0.6s; }
 [data-open="true"] .station .canopy { opacity: 0.16; }
 .streetlight .cone { fill: #ffe3a1; opacity: 0; transition: opacity 0.3s var(--d); }
-.trip:is([data-passed="1"], [data-passed="2"], [data-passed="3"], [data-passed="4"]) .streetlight:nth-of-type(1 of .streetlight),
-.trip:is([data-passed="2"], [data-passed="3"], [data-passed="4"]) .streetlight:nth-of-type(2 of .streetlight),
-.trip:is([data-passed="3"], [data-passed="4"]) .streetlight:nth-of-type(3 of .streetlight) { .cone { opacity: 0.2; } .lamp { fill: #fff3cf; } }
+.trip:is([data-passed="1"], [data-passed="2"], [data-passed="3"], [data-passed="4"]) .streetlight:nth-child(1 of .streetlight),
+.trip:is([data-passed="2"], [data-passed="3"], [data-passed="4"]) .streetlight:nth-child(2 of .streetlight),
+.trip:is([data-passed="3"], [data-passed="4"]) .streetlight:nth-child(3 of .streetlight) { .cone { opacity: 0.2; } .lamp { fill: #fff3cf; } }
 .gate { transform-box: fill-box; transform-origin: 100% 50%; transition: transform 1s 1.6s ease-in-out; }
 [data-on="true"] .gate { transform: scaleX(0.12); }
 
