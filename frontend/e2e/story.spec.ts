@@ -117,6 +117,8 @@ test("an order from first press to delivered", async ({ browser, page: visitor }
   await customer.waitForTimeout(3000);
   await expect(customer.getByAltText("Driver")).toHaveCount(0);
   await shot(customer, "delivered-phone");
+  await customer.setViewportSize(LAPTOP);
+  await shot(customer, "delivered-laptop");
 });
 
 test("two drivers fail, so the customer is refunded, all in one window", async ({ page }) => {
