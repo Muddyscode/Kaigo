@@ -117,6 +117,8 @@ test("an order from first press to delivered", async ({ browser, page: visitor }
   await customer.waitForTimeout(3000);
   await expect(customer.getByAltText("Driver")).toHaveCount(0);
   await shot(customer, "delivered-phone");
+  await customer.setViewportSize(LAPTOP);
+  await shot(customer, "delivered-laptop");
 });
 
 test("two drivers fail, so the customer is refunded, all in one window", async ({ page }) => {
@@ -202,4 +204,19 @@ test("a new customer orders before saying who they are, then cancels", async ({ 
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
   await page.goto("/app");
   await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
+});
+
+test("the order page keeps up on a network that blocks live updates", async ({ browser }) => {
+  const customer = await open(browser, "Customer", PHONE);
+  await customer.routeWebSocket(/\/ws\/orders\//, (socket) => socket.close());
+  await customer.goto("/order?fuel=PETROL_PMS&quantity=10");
+  await customer.getByLabel("Where to").fill("3 Allen Avenue, Ikeja, opposite the market");
+  await customer.getByRole("button", { name: "Place order" }).click();
+  await customer.getByRole("button", { name: "Simulate payment" }).click();
+  await expect(customer.getByRole("heading", { name: "Finding a driver" })).toBeVisible();
+  const id = customer.url().split("/").at(-1);
+
+  const admin = await open(browser, "Admin");
+  await admin.getByLabel(`Driver for order ${id}`, { exact: true }).selectOption({ label: "Kaigo Driver" });
+  await expect(customer.getByRole("heading", { name: "Kaigo Driver is coming" })).toBeVisible({ timeout: 15_000 });
 });

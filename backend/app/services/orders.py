@@ -205,7 +205,7 @@ async def assign_driver(db: AsyncSession, admin: User, order_id: int, driver_id:
         db, order, OrderStatus.ACCEPTED, actor_id=admin.id, note=f"Given to {driver.name}"
     )
     order.driver_id = driver.id
-    db.add(AdminActionLog(admin_id=admin.id, action=f"Gave order {order_id} to driver {driver_id}"))
+    db.add(AdminActionLog(admin_id=admin.id, action=f"Gave order {order_id} to {driver.name}"))
     await db.commit()
     tell_driver(driver, order_id)
     return await announce(db, order_id)

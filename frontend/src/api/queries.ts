@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { api, type CatalogItem, type Config, type Order, type OrderDetail } from "./client";
+import { api, type CatalogItem, type Config, type Order, type OrderDetail, type OrderStatus } from "./client";
 
 export const useConfig = () =>
   useQuery({ queryKey: ["config"], queryFn: () => api<Config>("/config"), staleTime: Infinity });
@@ -16,5 +16,13 @@ export const useLastAddress = (enabled: boolean) =>
     enabled,
   });
 
-export const useOrder = (id: string | undefined) =>
-  useQuery({ queryKey: ["order", id], queryFn: () => api<OrderDetail>(`/orders/${id}`) });
+const FINISHED: OrderStatus[] = ["DELIVERED", "UNDELIVERED", "CANCELLED"];
+
+/** `live` is whether the server is telling us about changes. Some office networks block that line,
+ *  so without it the page asks again every few seconds. */
+export const useOrder = (id: string | undefined, live = true) =>
+  useQuery({
+    queryKey: ["order", id],
+    queryFn: () => api<OrderDetail>(`/orders/${id}`),
+    refetchInterval: ({ state }) => (live || FINISHED.includes(state.data?.status ?? "PENDING") ? false : 5_000),
+  });

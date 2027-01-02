@@ -44,8 +44,8 @@ function headline(order: OrderDetail): [string, string] {
 
 export default function OrderPage() {
   const { id } = useParams();
-  const order = useOrder(id);
   const live = useOrderUpdates(id);
+  const order = useOrder(id, live);
   if (!order.data) return <Waiting error={order.error} retry={order.refetch} />;
   const { data } = order;
   const moving = data.status === "ACCEPTED" || data.status === "IN_PROGRESS";
@@ -80,8 +80,9 @@ export default function OrderPage() {
         </div>
       </section>
 
+      {/* A finished order has nothing on the left, so its two cards share the row. */}
       <div className="grid gap-5 md:grid-cols-[1fr_20rem] md:items-start">
-        <div className="space-y-5">
+        <div className="peer space-y-5 empty:hidden">
           {data.refund_due_kobo > 0 && (
             <p role="status" className="rounded-3xl bg-solar p-5 text-navy">
               {data.status === "UNDELIVERED"
@@ -121,7 +122,7 @@ export default function OrderPage() {
           )}
         </div>
 
-        <div className="space-y-5">
+        <div className="grid gap-5 md:peer-empty:col-span-2 md:peer-empty:grid-cols-2 md:peer-empty:items-start">
         <Card className="space-y-4">
           <div className="flex items-center gap-4">
             <FuelPicture fuel={data.fuel_type} className="h-24 w-auto" />
