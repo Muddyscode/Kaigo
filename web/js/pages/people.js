@@ -13,7 +13,7 @@ export default async function people(root, { signal }) {
       <div class="problem"></div><button class="button">Add driver</button></form></div>`);
   const load = async () =>
     render(root.querySelector("#list"), (await api("/admin/users")).map(({ id, name, email, role, is_active }) => html`<li><div class="row person ${!is_active && "off"}"><span class="about"><b>${name}</b><small>${email}</small></span><span class="small">${ROLE[role]}${!is_active && ", switched off"}</span>
-      <button type="button" class="button short ${is_active ? "stop" : "plain"}" data-do="flip" data-path="${id}/${is_active ? "deactivate" : "reactivate"}">${is_active ? "Switch off" : "Switch on"}</button></div></li>`));
+      <button type="button" class="link small" data-do="flip" data-path="${id}/${is_active ? "deactivate" : "reactivate"}">${is_active ? "Switch off" : "Switch on"}</button></div></li>`));
   await load();
 
   onPress(root, { flip: (button) => busy(button, root.querySelector("#problem"), () => api(`/admin/users/${button.dataset.path}`, "POST").then(load)) }, signal);

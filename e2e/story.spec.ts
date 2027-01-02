@@ -142,6 +142,24 @@ test("an order from first press to delivered", async ({ browser, page: visitor }
   await shot(customer, "delivered-laptop");
 });
 
+test("says what is happening while a sleeping Kaigo wakes up", async ({ page }) => {
+  await page.setViewportSize(LAPTOP);
+  let tries = 0;
+  await page.route("**/api/v1/config", (route) => (++tries < 3 ? route.fulfill({ status: 502, body: "" }) : route.continue()));
+  await page.goto("/enter?as=customer");
+  await expect(page.getByRole("heading", { name: "Pulling the gen" })).toBeVisible();
+  await page.screenshot({ path: "shots/waking-laptop.png" });
+  await expect(page.getByRole("heading", { name: "Your orders" })).toBeVisible({ timeout: 15_000 });
+  await shot(page, "orders-empty-laptop");
+  await page.getByRole("link", { name: "Profile" }).click();
+  await expect(page.getByLabel("Current password")).toBeVisible();
+  await shot(page, "profile-laptop");
+  // A name that is markup stays a name
+  await page.getByLabel("Name").fill("<img src=x onerror=alert(1)>");
+  await page.getByRole("button", { name: "Save" }).first().click();
+  await expect(page.getByRole("alert")).toContainText("Everyone shares the demo accounts");
+});
+
 test("two drivers fail, so the customer is refunded, all in one window", async ({ page }) => {
   await page.setViewportSize(PHONE);
   await page.goto("/order?fuel=GAS_LPG");

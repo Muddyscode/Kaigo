@@ -78,7 +78,7 @@ const danfo = (x, y) => html`<g transform="translate(${x} ${y})">
     <path d="M0 29h121M0 35h124" stroke="#0a0f1c" stroke-width="2.5"/>
     <path d="M7 8h20v15H7zM31 8h20v15H31zM55 8h20v15H55zM80 8h17c5 0 8 4 10 9l2 6H80z" fill="#16233f"/>
     <path d="M77.5 5v44" stroke="#9c6e08" stroke-width="1.5"/>
-    <text x="9" y="46" font-size="9" font-weight="700" letter-spacing=".8" fill="#0a0f1c">NO SHAKING</text>
+    <text x="35" y="45.5" font-size="8" font-weight="700" textLength="52" fill="#0a0f1c">NO SHAKING</text>
     <path d="M120 38h5v7h-5z" fill="#fff3cf"/>
     ${wheel(24, 51, 8.5)}${wheel(98, 51, 8.5)}
   </g>`;
@@ -180,7 +180,7 @@ export const trip = (status) => html`<svg viewBox="0 0 520 250" class="scene tri
     <path d="M${x} 210v-106h20" stroke="#2b3d63" stroke-width="4" fill="none"/>
     <path class="cone" d="M${x + 14} 108h14l26 102h-66z"/><path class="lamp" d="M${x + 12} 102h18v6h-18z"/>
   </g>`)}
-  ${pool(440, 208, 130, 62)}
+  ${pool(440, 206, 130, 44)}
   <path d="M378 92h124v118H378z" fill="#1b2f5c"/><path d="M368 92l62-34 82 34z" fill="#4a2b22"/>
   ${pane(392, 106, 26, 30, 0, "drape")}${pane(428, 106, 26, 30, 220, "fan")}${pane(464, 106, 26, 30, 430, "person")}
   ${pane(428, 160, 26, 30, 120, "tv")}${pane(464, 160, 26, 30, 330, "drape")}
@@ -267,7 +267,7 @@ export const changeover = () => html`<svg viewBox="0 0 208 104" aria-hidden="tru
 /** Somebody pulling the rope until the gen agrees */
 export const pulling = () => html`<svg viewBox="0 0 520 250" class="scene pulling" aria-hidden="true">
   <path d="M0 160h50v-22h40v12h40v-34h40v26h60v-20h40v30h50v-44h34v20h60v-30h50v40h56v82H0z" fill="#0a1530"/>
-  ${pool(262, 212, 230, 54)}
+  ${pool(262, 206, 230, 44)}
   <path d="M316 60h150v150H316z" fill="#1b2f5c"/><path d="M304 60l78-38 96 38z" fill="#4a2b22"/>
   ${pane(334, 78, 30, 36, 60, "drape")}${pane(376, 78, 30, 36, 240, "fan")}${pane(418, 78, 30, 36, 420, "person")}
   ${pane(334, 142, 30, 36, 320, "tv")}<path d="M378 140h36v70h-36z" fill="#0b1731"/>${pane(424, 142, 30, 36, 140)}

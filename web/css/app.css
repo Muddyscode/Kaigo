@@ -82,6 +82,7 @@ a.row:hover { background: var(--crystal); box-shadow: -1rem 0 var(--crystal), 1r
   &:hover { background-color: var(--cobalt-deep); } option { background: #fff; color: var(--navy); }
 }
 .with { display: inline-flex; align-items: center; gap: 0.9rem; font-size: 0.925rem; }
+.person .link { min-width: 5.6rem; text-align: right; }
 .person.off .about { opacity: 0.5; }
 .nothing { display: flex; align-items: center; gap: 1.5rem; padding: 2rem 0; border-top: 1.5px solid var(--navy); .can { height: 9rem; } p { font-size: 1.6rem; max-width: 14ch; } }
 .no-jobs { display: grid; overflow: hidden; background: #ff6a03; border-radius: 3px; p { padding: 1.5rem 1.6rem 0; font-size: clamp(1.8rem, 5vw, 3rem); font-weight: 800; } img { width: 100%; object-fit: cover; mask-image: linear-gradient(transparent, #000 15%); } @media (min-width: 48rem) { grid-template-columns: 1fr 1.2fr; align-items: center; p { padding: 2.5rem; } img { height: 24rem; mask-image: linear-gradient(90deg, transparent, #000 15%); } } }
@@ -149,7 +150,7 @@ a.row:hover { background: var(--crystal); box-shadow: -1rem 0 var(--crystal), 1r
 .news + .news { margin-top: 1rem; }
 .shirt { display: grid; grid-template-columns: 1fr 42%; align-items: center; overflow: hidden; background: #0147ad; color: #fff; border-radius: 3px; p { padding: 1.4rem; } b { display: block; font-size: 1.35rem; margin-bottom: 0.4rem; } img { height: 13rem; width: 100%; object-fit: cover; object-position: 50% 20%; } }
 #receipt {
-  display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 1.1rem; align-items: center; border-top: 1.5px solid var(--navy); padding-top: 1.1rem;
+  display: grid; grid-template-columns: auto 1fr; gap: 0.4rem 1.1rem; align-items: center; align-content: start; border-top: 1.5px solid var(--navy); padding-top: 1.1rem;
   .can { height: 6.5rem; } .display { display: block; font-size: 1.7rem; } small { color: var(--quiet); font-size: 0.925rem; }
   dl { grid-column: 1 / -1; margin-top: 0.6rem; } dl div { display: grid; grid-template-columns: 4rem 1fr; padding: 0.6rem 0; border-top: 1px solid var(--line); } dt { color: var(--quiet); } dd { overflow-wrap: anywhere; }
 }

@@ -12,7 +12,7 @@
 .say {
   padding: 1rem var(--edge) 0;
   .headline {
-    display: grid; font: 800 min(3.3rem, 11.7vw)/0.94 var(--display); letter-spacing: -0.035em;
+    display: grid; font: 800 min(3.3rem, 10.9vw)/0.94 var(--display); letter-spacing: -0.035em;
     span { grid-area: 1 / 1; transition: opacity 0.25s, transform 0.5s var(--out); }
     b { color: var(--neon); font-weight: inherit; }
   }
@@ -160,6 +160,7 @@
   overflow: hidden; background: #002d94; color: #fff;
   .words { padding: 4rem var(--edge) 1rem; }
   h2 { font-size: clamp(2.2rem, 7.3vw, 6.6rem); font-weight: 800; line-height: 0.92; letter-spacing: -0.04em; }
+  br { @media (max-width: 47.99rem) { display: none; } }
   .button { margin-top: 2rem; }
   .lorry { background: linear-gradient(#002d94, #003ca4); }
   img { mask-image: linear-gradient(90deg, transparent, #000 4%, #000 95%, transparent); width: min(100%, 60rem); margin-left: auto; margin-right: max(0px, calc(var(--edge) - 4rem)); }

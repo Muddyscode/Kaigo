@@ -24,25 +24,17 @@ Open <http://localhost:5173> and press **Customer**, **Admin** or **Driver** to 
 account. The API reference is at <http://localhost:5173/docs>.
 
 <details>
-<summary>Without Docker (Python 3.13 and Node 22, using SQLite)</summary>
+<summary>Without Docker (Python 3.13, using SQLite)</summary>
 
 ```bash
 python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r backend/requirements-dev.txt
 cp .env.example .env                 # Windows: copy .env.example .env
-alembic -c backend/alembic.ini upgrade head
-python -m backend.scripts.seed
 uvicorn backend.app.main:app --reload --no-access-log
 ```
 
-In a second terminal:
-
-```bash
-cd frontend
-npm ci
-npm run dev
-```
+Open <http://localhost:8000>. The web app is plain files, so there is nothing to build.
 
 </details>
 
@@ -78,10 +70,11 @@ stateDiagram-v2
 | [`api/v1/`](backend/app/api/v1) | Thin routes: who is asking, what shape is the input. No rules live here. |
 | [`services/failed_delivery.py`](backend/app/services/failed_delivery.py) | Sending a second driver, or giving the fuel and the money back. |
 | [`services/stock.py`](backend/app/services/stock.py) | What is sold, in which unit, at what price, and how much is left. |
-| [`tests/`](backend/tests) | 148 tests, 13 of them races. |
-| [`frontend/`](frontend/src) | React and TypeScript, one app for all three roles. |
+| [`tests/`](backend/tests) | 150 tests, 13 of them races. |
+| [`web/`](web) | The web app for all three roles: HTML, CSS and JavaScript, by hand. |
 
-FastAPI, async SQLAlchemy 2, PostgreSQL, Alembic, React 19, Tailwind 4.
+FastAPI, async SQLAlchemy 2, PostgreSQL and Alembic. The web app uses no framework, no library and no
+build step: what is in [`web/`](web) is what the browser gets, the live map included.
 
 ## The interesting problems
 
@@ -126,8 +119,9 @@ the models, starts the whole thing with Docker, and plays the story above in thr
 
 ## Put it online
 
-One container and one Postgres. The [`Dockerfile`](Dockerfile) builds the web app into the API's image,
-and [`start.sh`](backend/start.sh) runs the migrations before it starts. A host has to allow WebSockets
+One container and one Postgres. The [`Dockerfile`](Dockerfile) puts the web app beside the API, and the
+API brings the database up to date as it starts ([`prepare.py`](backend/app/prepare.py)), in the same
+process, so a free host that stops it between visitors has less to do when it wakes. A host has to allow WebSockets
 and keep **one** instance running. There is nothing to schedule: unpaid orders are expired from inside
 the process.
 
