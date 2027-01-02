@@ -36,14 +36,13 @@ function news(order) {
 
 /** The road ahead, with the time each step happened */
 function journey({ status, history, driver_name }) {
-  if (status === "CANCELLED") return html`<li data-done="true">${icon("cross", 18)}<b>${plain(history.at(-1)?.note ?? "Cancelled")}</b><small>${when(history.at(-1).created_at)}</small></li>`;
-  const road = status === "UNDELIVERED" ? [...ROAD.slice(0, -1), ["UNDELIVERED", "Could not be delivered"]] : ROAD;
+  const road = { UNDELIVERED: [...ROAD.slice(0, -1), ["UNDELIVERED", "Could not be delivered"]], CANCELLED: [ROAD[0], ["CANCELLED", "Cancelled"]] }[status] ?? ROAD;
   const reached = road.findIndex(([name]) => name === status);
   return road.map(([name, label], step) => {
     // An order can go back a step, so the newest time counts
     const event = history.findLast(({ to_status }) => to_status === name);
     const done = step <= reached;
-    return html`<li data-done="${done}" ${step === reached && html`aria-current="step"`}>${done && icon(name === "UNDELIVERED" ? "cross" : "check", 18)}<b>${label}</b>${done && event && html`<small>${when(event.created_at)}</small>`}${name === "ACCEPTED" && done && driver_name && html`<small>${driver_name}</small>`}</li>`;
+    return html`<li data-done="${done}" ${step === reached && html`aria-current="step"`}>${done && icon(name === "UNDELIVERED" || name === "CANCELLED" ? "cross" : "check", 18)}<b>${label}</b>${done && event && html`<small>${when(event.created_at)}</small>`}${name === "ACCEPTED" && done && driver_name && html`<small>${driver_name}</small>`}</li>`;
   });
 }
 

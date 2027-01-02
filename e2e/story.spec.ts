@@ -65,6 +65,13 @@ test("an order from first press to delivered", async ({ browser, page: visitor }
   await visitor.getByRole("button", { name: "Open the gate" }).click();
   await visitor.waitForTimeout(900);
   await visitor.screenshot({ path: "shots/gate-laptop.png" });
+  await visitor.getByText("You'll see it coming").scrollIntoViewIfNeeded();
+  await visitor.getByRole("button", { name: /The light follows it home/ }).click();
+  await visitor.waitForTimeout(2600);
+  await visitor.screenshot({ path: "shots/follow-laptop.png" });
+  await visitor.getByText("Describe it the way").scrollIntoViewIfNeeded();
+  await visitor.waitForTimeout(600);
+  await visitor.screenshot({ path: "shots/directions-laptop.png" });
   await visitor.setViewportSize(PHONE);
   await shot(visitor, "landing-phone");
 

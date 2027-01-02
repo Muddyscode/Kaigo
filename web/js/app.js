@@ -38,7 +38,9 @@ function match(path) {
   }
 }
 
-let leaving = new AbortController();
+/* The screen on show keeps working until the next one is ready to take its place */
+let current;
+let coming;
 let first = true;
 
 /** Goes to an address inside Kaigo. The front page is a file of its own, so that one is loaded. */
@@ -50,9 +52,9 @@ export function go(address, { replace = false } = {}) {
 }
 
 async function show() {
-  leaving.abort();
-  leaving = new AbortController();
-  const { signal } = leaving;
+  coming?.abort();
+  const mine = (coming = new AbortController());
+  const { signal } = mine;
   const query = new URLSearchParams(location.search);
 
   if (location.pathname === "/enter") {
@@ -80,6 +82,9 @@ async function show() {
     onPress(root, { again: show }, signal);
   }
   if (signal.aborted) return;
+  current?.abort();
+  current = mine;
+  coming = undefined;
   $("screen").replaceChildren(root);
   if (!first) $("screen").focus({ preventScroll: true }); // so a screen reader starts at the new screen
   first = false;
@@ -95,7 +100,7 @@ function frame() {
   const anchors = (withIcon) => links.map(([path, label, name]) => html`<a href="${path}" ${path === here && html`aria-current="page"`}>${withIcon && icon(name, 22)}${label}</a>`);
   const tabs = links.length > 1;
 
-  render($("demo"), user && offer.demo_mode && html`<span class="small">Demo<span class="wide-only"> as</span></span>${Object.entries(PEOPLE).map(([who, { name, email }]) => html`<button type="button" data-do="become" data-who="${who}" aria-pressed="${user.email === email}">${name}</button>`)}<span id="demo-trouble"></span>`);
+  render($("demo"), user && offer.demo_mode && html`<span class="small wide-only">Demo as</span>${Object.entries(PEOPLE).map(([who, { name, email }]) => html`<button type="button" data-do="become" data-who="${who}" aria-pressed="${user.email === email}">${name}</button>`)}<span id="demo-trouble"></span>`);
   render($("top"), html`<a href="${user ? homeFor(user.role) : "/"}" aria-label="Kaigo Energy, home">${logo}</a>
     <nav class="${tabs && "wide-only"}" aria-label="Kaigo">${anchors(false)}</nav>
     ${user ? html`<button type="button" class="leave" data-do="leave">${icon("out", 18)}Sign out</button>` : html`<a class="leave" href="/login?order">Sign in</a>`}`);

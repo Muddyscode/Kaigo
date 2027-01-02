@@ -2,7 +2,6 @@
 
 import { api, config } from "../api.js";
 import { PEOPLE, auth, homeFor, login, loginAs, register } from "../auth.js";
-import { logo } from "../drawings.js";
 import { busy, html, onPress, plain, render } from "../html.js";
 import { field, onSend } from "../parts.js";
 
@@ -71,7 +70,6 @@ export default async function door(root, { query, signal, go }) {
   render(root, html`<div class="door">
     <a class="picture" href="/"><img src="/img/energy.webp" alt="Kaigo Energy, home" width="1200" height="1200"></a>
     <div class="way-in">
-      <a class="wide-only home" href="/" aria-label="Kaigo Energy, home">${logo}</a>
       <h1>${title}</h1>
       <div class="body">${body}</div>
       <p class="links">${links.map(([path, words]) => html`<a class="link" href="${path}">${words}</a>`)}</p>

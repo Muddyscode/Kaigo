@@ -52,7 +52,7 @@
 @view-transition { navigation: auto; }
 
 *, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { background: #fff; color: var(--navy); font: 400 1rem/1.5 var(--text); -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+html { background: #fff; color: var(--navy); font: 400 1rem/1.5 var(--text); -webkit-text-size-adjust: 100%; }
 body { min-height: 100dvh; overflow-x: clip; }
 img, svg { display: block; max-width: 100%; height: auto; }
 button, input, select, textarea { font: inherit; color: inherit; }

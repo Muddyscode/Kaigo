@@ -55,7 +55,7 @@ export default async function order(root, { query, signal, go }) {
         <label class="field where"><span class="display">Where to</span>
           <textarea name="address" required minlength="10" maxlength="500" rows="3" autocomplete="street-address" placeholder="Street and area, then how you'd describe it to a friend">${draft.address}</textarea></label>
         <div class="starts">
-          ${suggestion && html`<button type="button" data-do="suggest">${icon("pin", 18)}<span>${offer.demo_mode ? "Use an example address" : suggestion}</span></button>`}
+          ${suggestion && html`<button type="button" id="suggest" data-do="suggest">${icon("pin", 18)}<span>${offer.demo_mode ? "Use an example address" : suggestion}</span></button>`}
           ${LANDMARKS.map((phrase) => html`<button type="button" data-do="landmark">${phrase}</button>`)}
         </div>
       </section>
@@ -81,7 +81,7 @@ export default async function order(root, { query, signal, go }) {
         <button class="button go" id="next" form="order">${auth.user ? "Place order" : "Next"}</button>
       </div>
       <p class="short-of" id="short" hidden></p>
-      <p class="hold">You pay after this, and we hold the fuel for ${offer.order_expiry_minutes} minutes</p>
+      <p class="hold wide-only">You pay after this, and we hold the fuel for ${offer.order_expiry_minutes} minutes</p>
       <div id="problem"></div>
     </aside>
   </div>`);
@@ -119,6 +119,7 @@ export default async function order(root, { query, signal, go }) {
     now.setAttribute("aria-pressed", !draft.time);
     later.setAttribute("aria-pressed", Boolean(draft.time));
     $("time").hidden = !draft.time;
+    $("suggest")?.toggleAttribute("hidden", draft.address === suggestion);
   }
 
   function change(part) {

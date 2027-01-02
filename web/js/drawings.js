@@ -289,7 +289,7 @@ const CAN = "M34 62 C36 54 44 50 52 50 L78 50 C104 48 118 22 150 22 C178 22 186 
 const CYLINDER = "M26 128 C26 92 62 78 114 78 C166 78 202 92 202 128 V236 C202 262 170 272 114 272 C58 272 26 262 26 236 Z";
 const COLLAR = "M68 88 V40 C68 30 76 24 86 24 H142 C152 24 160 30 160 40 V88 Z M84 44 V66 H144 V44 C144 41 142 40 139 40 H89 C86 40 84 41 84 44 Z";
 const FOOT = "M52 262 H176 V280 C176 284 173 286 169 286 H59 C55 286 52 284 52 280 Z";
-const cylinderTop = html`<path d="M102 46h24v34h-24z" fill="#39ff14"/><path d="${COLLAR}" fill-rule="evenodd" fill="#0d1e3f" stroke="#2c4676" stroke-width="2"/><path d="${FOOT}" fill="#0d1e3f" stroke="#2c4676" stroke-width="2"/>`;
+const cylinderTop = html`<path d="M102 46h24v34h-24z" fill="#39ff14"/><path d="${COLLAR}" fill-rule="evenodd" fill="#0d1e3f" stroke="#6f8cc4" stroke-width="2"/><path d="${FOOT}" fill="#0d1e3f" stroke="#6f8cc4" stroke-width="2"/>`;
 
 const SHAPE = {
   PETROL_PMS: { body: CAN, fill: "#ff6a00", label: 140 },
