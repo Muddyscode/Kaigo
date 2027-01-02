@@ -43,6 +43,7 @@ main { flex: 1; outline: 0; }
 
 /* ---------- Waking up ---------- */
 .waking {
+  overflow: hidden;
   display: grid; align-content: end; min-height: 100dvh; background: var(--night); color: #fff;
   > div { padding: 3rem var(--edge) 2rem; p { max-width: 26rem; margin-top: 0.8rem; font-size: 1.1rem; } }
   svg { max-height: 62dvh; }

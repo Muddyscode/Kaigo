@@ -1,5 +1,5 @@
 import { fuelPicture } from "../drawings.js";
-import { FUELS, deliverBy, naira } from "../fuels.js";
+import { FUELS, naira, when } from "../fuels.js";
 import { html, render } from "../html.js";
 import { arrow, orderList, orderRow } from "../parts.js";
 
@@ -9,7 +9,7 @@ export default async function orders(root, { signal }) {
     root.querySelector("#list"),
     {
       path: "/orders",
-      row: (order) => html`<a class="row" href="/app/orders/${order.id}">${orderRow(order, `${naira(order.total_kobo)}, ${deliverBy(order)}`)}</a>`,
+      row: (order) => html`<a class="row" href="/app/orders/${order.id}">${orderRow(order, `${naira(order.total_kobo)}, ${order.delivered_at ? when(order.delivered_at) : order.scheduled_time ? when(order.scheduled_time) : "as soon as possible"}`)}</a>`,
       empty: html`<div class="nothing">${fuelPicture("PETROL_PMS", FUELS.PETROL_PMS)}<p class="display">Order before they take light</p></div>`,
     },
     signal,

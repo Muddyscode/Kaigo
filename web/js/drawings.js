@@ -266,12 +266,12 @@ export const changeover = () => html`<svg viewBox="0 0 208 104" aria-hidden="tru
 
 /** Somebody pulling the rope until the gen agrees */
 export const pulling = () => html`<svg viewBox="0 0 520 250" class="scene pulling" aria-hidden="true">
-  <path d="M0 160h50v-22h40v12h40v-34h40v26h60v-20h40v30h50v-44h34v20h60v-30h50v40h56v82H0z" fill="#0a1530"/>
+  <path d="M-420 212v-60h70v-26h60v40h90v-54h70v34h80v-20h50v34h50v-22h40v12h40v-34h40v26h60v-20h40v30h50v-44h34v20h60v-30h50v40h56v-28h70v44h90v-60h60v34h80v-16h120v98z" fill="#0a1530"/>
   ${pool(262, 206, 230, 44)}
   <path d="M316 60h150v150H316z" fill="#1b2f5c"/><path d="M304 60l78-38 96 38z" fill="#4a2b22"/>
   ${pane(334, 78, 30, 36, 60, "drape")}${pane(376, 78, 30, 36, 240, "fan")}${pane(418, 78, 30, 36, 420, "person")}
   ${pane(334, 142, 30, 36, 320, "tv")}<path d="M378 140h36v70h-36z" fill="#0b1731"/>${pane(424, 142, 30, 36, 140)}
-  <path d="M0 210h520v40H0z" fill="#0b1224"/><path d="M0 210h520" stroke="#26365c" stroke-width="2.5"/>
+  <path d="M-420 210h1360v40H-420z" fill="#0b1224"/><path d="M-420 210h1360" stroke="#26365c" stroke-width="2.5"/>
   <g class="big-gen">
     <path d="M170 196h118M178 196v14M280 196v14" stroke="#050b18" stroke-width="7"/>
     <path d="M172 130h114v62H172z" fill="#ff6a00"/><path d="M182 118h94v12h-94z" fill="#b84c00"/>
@@ -279,7 +279,13 @@ export const pulling = () => html`<svg viewBox="0 0 520 250" class="scene pullin
     <circle cx="192" cy="158" r="14" fill="#0d1e3f"/><path d="M286 140h16v-16" stroke="#050b18" stroke-width="7" fill="none"/>
   </g>
   <g class="rope"><path d="M192 158L120 150" stroke="#f4f4f6" stroke-width="2.5"/><path d="M114 141h7v18h-7z" fill="#f4f4f6"/></g>
-  <g class="arm" fill="#3c5591"><path d="M84 210v-34l-6-42c0-10 6-15 14-15s14 5 14 15l-2 40 6 36h-10l-7-30-3 30z"/><path d="M92 98a10 11 0 110 .1z" fill="#8a5a3a"/><path d="M95 128l24 16-4 9-27-14z" fill="#8a5a3a"/></g>
+  <g class="arm">
+    <path d="M84 210l4-44h20l6 44h-11l-6-30-3 30z" fill="#22355f"/>
+    <path d="M86 170l-4-34c0-9 6-13 15-13s15 4 15 13l-3 34z" fill="#f4f4f6"/>
+    <path d="M92 126v-7h10v7z" fill="#6f4226"/><path d="M87 108c0-8 4-13 10-13s11 5 11 12-4 14-11 14-10-6-10-13z" fill="#8a5a3a"/>
+    <path d="M86 105c0-8 4-12 11-12s11 4 11 10l9 1v3H86z" fill="#ff6a00"/>
+    <path d="M94 129l8-2 20 19-5 8z" fill="#8a5a3a"/>
+  </g>
 </svg>`;
 
 /* ---------- The fuels ---------- */
