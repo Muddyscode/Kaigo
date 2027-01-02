@@ -63,22 +63,6 @@ jobs:
           alembic -c backend/alembic.ini upgrade head
           alembic -c backend/alembic.ini check
 
-  web:
-    name: Web app builds
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: frontend/package-lock.json
-      - run: npm ci
-      - run: npm run build
-
   quick-start:
     name: The README quick start works
     runs-on: ubuntu-latest
@@ -91,18 +75,18 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: e2e/package-lock.json
       - run: npm ci
-        working-directory: frontend
+        working-directory: e2e
       - name: The same story in a real browser, with three people at once
-        run: npm run e2e
-        working-directory: frontend
+        run: npm test
+        working-directory: e2e
       - if: always()
         uses: actions/upload-artifact@v4
         with:
           name: screens
           path: |
-            frontend/e2e/shots
-            frontend/test-results
+            e2e/shots
+            e2e/test-results
       - if: failure()
         run: docker compose logs

@@ -1,0 +1,8 @@
+{
+  "name": "kaigo-browser-tests",
+  "private": true,
+  "description": "Only for testing. The web app itself, in ../web, has nothing to install or build.",
+  "type": "module",
+  "scripts": { "test": "playwright test" },
+  "devDependencies": { "@playwright/test": "^1.66.1" }
+}

@@ -1,0 +1,171 @@
+/* The Kaigo Energy brand kit (May 2025), and the parts every page uses.
+   Neon and orange are fills under navy text, never text on white: neither can be read there.
+   Yellow only ever means that a light is on. */
+
+@font-face {
+  font-family: "Onest";
+  src: url("/fonts/onest.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+}
+@font-face {
+  /* Only for the naira sign */
+  font-family: "Onest";
+  src: url("/fonts/onest-ext.woff2") format("woff2");
+  font-weight: 400 700;
+  font-display: swap;
+  unicode-range: U+20A6;
+}
+@font-face {
+  font-family: "Syne";
+  src: url("/fonts/syne.woff2") format("woff2");
+  font-weight: 700 800;
+  font-display: swap;
+}
+@font-face {
+  /* Syne draws its figures at different heights, so a price looks broken. These are Onest's. */
+  font-family: "Kaigo Figures";
+  src: url("/fonts/onest-figures.woff2") format("woff2");
+  font-display: swap;
+  unicode-range: U+23, U+2C, U+30-39, U+20A6;
+}
+
+:root {
+  --cobalt: #0047ab;
+  --cobalt-deep: #00357f;
+  --navy: #0d1e3f;
+  --night: #070f24;
+  --neon: #39ff14;
+  --orange: #ff6a00;
+  --crystal: #f4f4f6;
+  --bulb: #ffc85a;
+  --line: #d5d9e3;
+  --quiet: #56617a;
+  --wrong: #b3261e;
+
+  --display: "Kaigo Figures", "Syne", sans-serif;
+  --text: "Onest", sans-serif;
+  --edge: max(1.25rem, calc((100vw - 72rem) / 2));
+  --out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@view-transition { navigation: auto; }
+
+*, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: #fff; color: var(--navy); font: 400 1rem/1.5 var(--text); -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+body { min-height: 100dvh; overflow-x: clip; }
+img, svg { display: block; max-width: 100%; height: auto; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button, select, label:has(input[type="radio"], input[type="checkbox"]) { cursor: pointer; }
+button { background: none; border: 0; text-align: inherit; }
+a { color: inherit; text-decoration: none; }
+ul, ol { list-style: none; }
+fieldset { border: 0; min-width: 0; }
+h1, h2, .display { font-family: var(--display); font-weight: 700; line-height: 1.04; letter-spacing: -0.02em; text-wrap: balance; }
+h1 { font-size: clamp(2.1rem, 5vw, 3.5rem); font-weight: 800; }
+h2 { font-size: 1.35rem; line-height: 1.15; }
+p { text-wrap: pretty; }
+:focus-visible { outline: 3px solid var(--cobalt); outline-offset: 3px; }
+.on-dark :focus-visible { outline-color: var(--neon); }
+[hidden] { display: none !important; }
+
+.hide { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.quiet { color: var(--quiet); }
+.on-dark .quiet { color: rgb(255 255 255 / 0.72); }
+.small { font-size: 0.875rem; }
+.strong { font-weight: 600; }
+
+.icon { flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
+
+.logo {
+  display: inline-flex; align-items: center; gap: 0.6rem; line-height: 1;
+  svg { height: 2.1rem; width: auto; fill: currentColor; }
+  b { display: block; font: 800 1.2rem/1 var(--display); letter-spacing: -0.02em; }
+  i { display: block; margin-top: 0.2rem; font: 500 0.58rem/1 var(--text); letter-spacing: 0.36em; }
+}
+
+/* A button is a slab you press, and it goes down */
+.button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
+  min-height: 3.1rem; padding: 0.7rem 1.5rem; border-radius: 3px;
+  background: var(--cobalt); color: #fff; font-weight: 600; line-height: 1.2; white-space: nowrap;
+  transition: background-color 0.15s, color 0.15s, transform 0.1s;
+  &:hover { background: var(--cobalt-deep); }
+  &:active { transform: translateY(2px); }
+  .icon { transition: transform 0.25s var(--out); }
+  &:hover .icon-go { transform: translateX(4px); }
+}
+.button.go { background: var(--neon); color: var(--navy); &:hover { background: #fff; } }
+.button.go:hover:where(:not(.on-dark *)) { background: var(--navy); color: var(--neon); }
+.button.plain { background: none; color: var(--navy); box-shadow: inset 0 0 0 1.5px var(--navy); &:hover { background: var(--navy); color: #fff; } }
+.button.stop { background: none; color: var(--wrong); box-shadow: inset 0 0 0 1.5px currentColor; &:hover { background: var(--wrong); color: #fff; } }
+.button.short { min-height: 2.5rem; padding: 0.45rem 1rem; font-size: 0.925rem; }
+.button.wide { width: 100%; }
+.button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+
+/* While work runs, the button's own edge fills, like a tank */
+[aria-busy="true"] { pointer-events: none; position: relative; overflow: hidden; }
+[aria-busy="true"]::after { content: ""; position: absolute; inset: auto 0 0; height: 4px; background: currentColor; transform-origin: 0 0; animation: fill 1.4s ease-in-out infinite; }
+@keyframes fill { from { transform: scaleX(0); } 60%, to { transform: scaleX(1); } }
+
+.link { font-weight: 600; color: var(--cobalt); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.25em; &:hover { color: var(--navy); } }
+.on-dark .link { color: #fff; &:hover { color: var(--neon); } }
+
+.field {
+  display: block; font-weight: 600; font-size: 0.925rem;
+  input, textarea {
+    display: block; width: 100%; margin-top: 0.4rem; padding: 0.7rem 0.85rem; border: 1.5px solid #8b94a8; border-radius: 3px;
+    background: #fff; font-weight: 400; font-size: 1rem; line-height: 1.4; transition: border-color 0.15s, box-shadow 0.15s;
+    &:hover { border-color: var(--navy); }
+    &:focus { outline: 0; border-color: var(--cobalt); box-shadow: inset 0 0 0 1.5px var(--cobalt); }
+    &::placeholder { color: #6d768c; }
+  }
+  textarea { resize: vertical; min-height: 5.4rem; }
+  small { display: block; margin-top: 0.4rem; font-size: 0.85rem; font-weight: 400; color: var(--quiet); }
+}
+
+.trouble { padding: 0.75rem 1rem; border-left: 5px solid var(--wrong); background: #fbeceb; color: #8d1c15; font-weight: 500; span { display: block; } }
+
+.can {
+  display: block;
+  img, svg { width: auto; height: 100%; margin-inline: auto; }
+}
+
+/* Choosing a fuel: the can you pick is the one that gets lifted */
+.fuels {
+  display: grid; grid-template-columns: repeat(3, 1fr); border: 1.5px solid var(--navy); border-radius: 3px; background: #fff;
+  label { position: relative; display: block; padding: 0.9rem 0.3rem 0.8rem; text-align: center; transition: background-color 0.2s; }
+  label + label { border-left: 1.5px solid var(--navy); }
+  label:hover { background: var(--crystal); }
+  label:has(:checked) { background: var(--navy); color: #fff; }
+  label:has(:focus-visible) { outline: 3px solid var(--cobalt); outline-offset: 2px; z-index: 1; }
+  input { position: absolute; opacity: 0; }
+  .can { height: 5.2rem; transform-origin: 50% 100%; transition: transform 0.35s cubic-bezier(0.3, 1.7, 0.5, 1); }
+  label:hover .can { transform: rotate(-4deg); }
+  label:has(:checked) .can { transform: translateY(-0.5rem) scale(1.14); }
+  b { display: block; margin-top: 0.5rem; font-weight: 600; font-size: 0.95rem; line-height: 1.2; }
+  small { display: block; font-size: 0.8rem; color: var(--quiet); }
+  label:has(:checked) small { color: rgb(255 255 255 / 0.75); }
+}
+
+/* A row of choices that share their edges, like keys on a meter */
+.keys {
+  display: flex; border: 1.5px solid var(--navy); border-radius: 3px; background: #fff;
+  > * { position: relative; flex: 1; padding: 0.55rem 0.7rem; text-align: center; font-weight: 600; font-size: 0.925rem; white-space: nowrap; transition: background-color 0.15s; }
+  > * + * { border-left: 1.5px solid var(--navy); }
+  > :hover { background: var(--crystal); }
+  > [aria-pressed="true"], > :has(:checked) { background: var(--navy); color: #fff; }
+  > :has(:focus-visible) { outline: 3px solid var(--cobalt); outline-offset: 2px; z-index: 1; }
+  input { position: absolute; opacity: 0; }
+}
+
+/* The pump's own figures. Each one rolls round to its number. */
+.figures {
+  display: inline-flex; overflow: hidden; font: 700 1em/1 var(--text); vertical-align: bottom;
+  .reel { display: block; width: 0.66em; height: 1em; text-align: center; }
+  .reel span { display: block; transform: translateY(calc(var(--to) * -1em)); transition: transform 0.9s var(--out); white-space: pre; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; animation-timeline: auto !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
+}

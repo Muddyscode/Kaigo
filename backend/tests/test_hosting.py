@@ -1,5 +1,6 @@
 """What only matters once Kaigo is on the public internet."""
 
+import asyncio
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
@@ -11,6 +12,7 @@ from sqlalchemy import select, update
 from backend.app.core.config import Settings, settings
 from backend.app.core.limiter import visitor_address
 from backend.app.db import SessionLocal
+from backend.app.main import app
 from backend.app.models import FuelStock, Order, OrderStatus, User, UserRole
 from backend.app.services import demo
 from backend.app.web import serve_web_app
@@ -49,21 +51,52 @@ def test_visitor_address_cannot_be_invented(monkeypatch, hops, forwarded, expect
     assert visitor_address(request) == expected
 
 
-async def test_web_app_is_served_without_leaking_files(tmp_path):
+def visit(site: FastAPI) -> AsyncClient:
+    return AsyncClient(transport=ASGITransport(app=site), base_url="http://test")
+
+
+@pytest.fixture
+def site(tmp_path) -> FastAPI:
     web = tmp_path / "web"
-    (web / "assets").mkdir(parents=True)
-    (web / "index.html").write_text("the app")
-    (web / "assets" / "main-1a2b.js").write_text("code")
+    (web / "img").mkdir(parents=True)
+    (web / "index.html").write_text("the front page")
+    (web / "app.html").write_text("the app")
+    (web / "img" / "cap.webp").write_text("a cap")
     (tmp_path / "secret").write_text("private")
     site = FastAPI()
     serve_web_app(site, str(web))
-    async with AsyncClient(transport=ASGITransport(app=site), base_url="http://test") as visitor:
+    return site
+
+
+async def test_web_app_is_served_without_leaking_files(site):
+    async with visit(site) as visitor:
+        assert (await visitor.get("/")).text == "the front page"
         assert (await visitor.get("/app/orders/7")).text == "the app"
-        script = await visitor.get("/assets/main-1a2b.js")
-        assert (script.text, "immutable" in script.headers["cache-control"]) == ("code", True)
-        for missing in ("/api/v1/nothing", "/assets/from-an-older-version.js"):
+        picture = await visitor.get("/img/cap.webp")
+        assert (picture.text, "max-age" in picture.headers["cache-control"]) == ("a cap", True)
+        for missing in ("/api/v1/nothing", "/js/from-an-older-version.js"):
             assert (await visitor.get(missing)).status_code == 404
         assert (await visitor.get("/%2e%2e/secret")).text == "the app"
+
+
+async def test_a_page_the_browser_already_has_is_not_sent_again(site):
+    async with visit(site) as visitor:
+        tag = (await visitor.get("/")).headers["etag"]
+        for known in (tag, f"W/{tag}"):
+            again = await visitor.get("/", headers={"If-None-Match": known})
+            assert (again.status_code, again.content) == (304, b"")
+        assert (await visitor.get("/", headers={"If-None-Match": '"old"'})).status_code == 200
+
+
+async def test_a_visitor_during_start_up_waits_instead_of_seeing_an_error(client, monkeypatch):
+    database = asyncio.Event()
+    monkeypatch.setattr(app.state, "preparing", asyncio.create_task(database.wait()), raising=False)
+    assert (await client.get("/health")).status_code == 200
+    early = asyncio.create_task(client.get("/api/v1/catalog"))
+    await asyncio.sleep(0.05)
+    assert not early.done()
+    database.set()
+    assert (await early).status_code == 200
 
 
 async def shared_account(name: str, email: str, role: UserRole) -> User:

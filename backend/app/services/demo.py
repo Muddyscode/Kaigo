@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.core.config import settings
 from backend.app.core.errors import Forbidden
+from backend.app.core.security import hash_password
 from backend.app.models import (
     AdminActionLog,
     FailedDelivery,
@@ -23,7 +24,7 @@ from backend.app.models import (
     User,
     UserRole,
 )
-from backend.app.services.stock import PRODUCTS, reserve
+from backend.app.services.stock import PRODUCTS, list_stock, reserve
 
 FULL_TANK = Decimal("10000")
 NEARLY_EMPTY = FULL_TANK / 10
@@ -43,6 +44,30 @@ def refuse_if_shared(user: User) -> None:
         raise Forbidden("Everyone shares the demo accounts, so they can't be changed")
 
 
+async def open_up(db: AsyncSession) -> None:
+    """Accounts, fuel and an evening's orders. Changes nothing that is already there."""
+    existing = set(await db.scalars(select(User.email).where(User.email.in_(EMAILS))))
+    if missing := [account for account in ACCOUNTS if account[1] not in existing]:
+        # Only now, because hashing is slow on purpose.
+        password_hash = await hash_password(settings.SEED_PASSWORD)
+        db.add_all(
+            User(
+                name=name,
+                email=email,
+                password_hash=password_hash,
+                role=role,
+                phone=phone,
+                is_verified=True,
+            )
+            for name, email, role, phone in missing
+        )
+    for tank in await list_stock(db):
+        if tank.quantity == 0:
+            tank.quantity = FULL_TANK
+    await db.commit()
+    await stage(db)
+
+
 # A made-up evening, so nobody opens an empty app: who, fuel, how much, hours ago, how it stands,
 # and where. The newest two wait for the visitor to send a driver.
 NEIGHBOURS = [
@@ -52,34 +77,34 @@ NEIGHBOURS = [
         "12.5",
         7.5,
         "DELIVERED",
-        "Bode Thomas, Surulere. Near the pharmacy",
+        "Bode Thomas, Surulere, near the pharmacy",
     ),
-    ("Tunde Bakare", "PETROL_PMS", "25", 6, "DELIVERED", "Allen Avenue, Ikeja. The gate is black"),
+    ("Tunde Bakare", "PETROL_PMS", "25", 6, "DELIVERED", "Allen Avenue, Ikeja, the gate is black"),
     (
         "Ngozi Eze",
         "DIESEL_AGO",
         "300",
         5.5,
         "DELIVERED",
-        "Admiralty Way, Lekki. After the bank",
+        "Admiralty Way, Lekki, after the bank",
     ),
-    ("Musa Ibrahim", "PETROL_PMS", "10", 4, "DELIVERED", "Ogudu Road, Ojota. Opposite the mosque"),
+    ("Musa Ibrahim", "PETROL_PMS", "10", 4, "DELIVERED", "Ogudu Road, Ojota, opposite the mosque"),
     (
         "Kemi Adeyemi",
         "GAS_LPG",
         "6",
         3,
         "DELIVERED",
-        "Akoka, Yaba. Yellow house at the junction",
+        "Akoka, Yaba, yellow house at the junction",
     ),
-    ("Chidi Nwosu", "PETROL_PMS", "50", 2, "DELIVERED", "Festac, 2nd Avenue. Beside the school"),
+    ("Chidi Nwosu", "PETROL_PMS", "50", 2, "DELIVERED", "Festac, 2nd Avenue, beside the school"),
     (
         "Halima Sani",
         "DIESEL_AGO",
         "100",
         0.7,
         "IN_PROGRESS",
-        "Gbagada Phase 2. By the water tank",
+        "Gbagada Phase 2, by the water tank",
     ),
     (
         "Ebuka Okoro",
@@ -87,7 +112,7 @@ NEIGHBOURS = [
         "25",
         0.3,
         "PAID",
-        "Magodo. After the transformer, green gate",
+        "Magodo, after the transformer, green gate",
     ),
     (
         "Folake Ojo",
@@ -95,7 +120,7 @@ NEIGHBOURS = [
         "12.5",
         0.1,
         "PAID",
-        "Ogba, Aguda. Blue gate, call when close",
+        "Ogba, Aguda, blue gate, call when close",
     ),
 ]
 ROAD = [

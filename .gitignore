@@ -17,9 +17,8 @@ __pycache__/
 htmlcov/
 
 node_modules/
-/package-lock.json
-frontend/dist/
-frontend/.vite/
+e2e/shots/
+e2e/test-results/
 
 .vscode/
 .idea/

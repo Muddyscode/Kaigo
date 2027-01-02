@@ -1,0 +1,166 @@
+/* The front page: one street, then a run of posters, each from edge to edge. */
+
+.hero {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden;
+  background: var(--night); color: #fff; transition: background-color 1s;
+  &[data-on="true"] { background: var(--navy); }
+}
+.top {
+  display: flex; align-items: center; justify-content: space-between; padding: 1.25rem var(--edge);
+  .link { text-decoration-thickness: 2px; }
+}
+.say {
+  padding: 1rem var(--edge) 0;
+  .headline {
+    display: grid; font: 800 min(3.3rem, 13.4vw)/0.94 var(--display); letter-spacing: -0.035em;
+    span { grid-area: 1 / 1; transition: opacity 0.25s, transform 0.5s var(--out); }
+    b { color: var(--neon); font-weight: inherit; }
+  }
+  .sub { max-width: 25rem; margin-top: 1.1rem; font-size: 1.125rem; line-height: 1.45; }
+  .switch { display: flex; align-items: center; gap: 1rem; margin-top: 1.4rem; font-weight: 500; }
+  .changeover { width: 9.5rem; flex: none; }
+}
+.hero[data-on="true"] .lost, .hero:not([data-on="true"]) .back { opacity: 0; }
+.hero[data-on="true"] .lost { transform: translateY(0.5rem); }
+.hero:not([data-on="true"]) .back { transform: translateY(-0.5rem); }
+.switch .back, .switch .lost { transition: opacity 0.25s; }
+.switch p { display: grid; span { grid-area: 1 / 1; } }
+.hero .night-street { height: 15rem; margin-top: -0.5rem; pointer-events: none; svg { height: 100%; } }
+
+/* The pump. At a real one you check that it starts from zero, and so does this. */
+.pump {
+  position: relative; margin: 0 var(--edge) 2.5rem; background: #fff; color: var(--navy); border-radius: 4px; padding: 0.7rem;
+  .meter {
+    display: grid; grid-template-columns: 1fr auto; gap: 0.15rem 1rem; align-items: end; padding: 0.9rem 1rem 1rem; border-radius: 2px;
+    background: var(--night); color: #fff;
+    small { font-size: 0.78rem; font-weight: 500; color: rgb(255 255 255 / 0.7); }
+    > :nth-child(even) { text-align: right; justify-self: end; }
+    .sale { font-size: 2.1rem; } .volume { font-size: 1.35rem; color: var(--bulb); }
+  }
+  h2 { margin: 1rem 0 0.7rem; }
+  .keys { margin-top: 0.7rem; }
+  .runs { margin: 0.9rem 0 1rem; display: flex; justify-content: space-between; gap: 1rem; align-items: baseline; }
+}
+.hose { display: none; }
+
+@media (min-width: 56rem) {
+  .hero { grid-template: auto 1fr / minmax(0, 1fr) auto; min-height: min(50rem, 100dvh); }
+  .top { grid-column: 1 / -1; }
+  .say {
+    padding-top: 2.5rem; padding-right: 2rem; z-index: 1;
+    .headline { font-size: clamp(3.6rem, 6.1vw, 5.4rem); }
+    .changeover { width: 13rem; }
+  }
+  .pump { grid-area: 2 / 2; width: 25rem; align-self: start; margin: 0.5rem var(--edge) 9rem 0; z-index: 1; }
+  .hose { display: block; position: absolute; left: -5.3rem; top: 1.5rem; width: 5.5rem; height: auto; z-index: -1; }
+  .hero .night-street { grid-column: 1 / -1; grid-row: 2; align-self: end; height: 21.5rem; margin: 0; }
+  .say, .pump { grid-row: 2; }
+  .say { padding-bottom: 20rem; }
+}
+
+/* One press in */
+.try { display: grid; gap: 1.1rem; padding: 1.8rem var(--edge); }
+.people {
+  display: grid; border: 1.5px solid var(--navy); border-radius: 3px;
+  a { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.9rem 1.1rem; transition: background-color 0.15s, color 0.15s; }
+  a + a { border-top: 1.5px solid var(--navy); }
+  a:hover { background: var(--navy); color: #fff; small { color: inherit; } .icon { transform: translateX(4px); } }
+  b { display: block; font-weight: 600; } small { display: block; color: var(--quiet); transition: color 0.15s; }
+  .icon { transition: transform 0.25s var(--out); }
+}
+@media (min-width: 48rem) {
+  .try { grid-template-columns: 1fr 2.1fr; align-items: center; gap: 3rem; }
+  .people { grid-template-columns: repeat(3, 1fr); a + a { border-top: 0; border-left: 1.5px solid var(--navy); } }
+}
+
+/* Following it home */
+.follow {
+  background: var(--night); color: #fff;
+  .words { padding: 3rem var(--edge) 1.5rem; }
+  h2 { font-size: clamp(2.4rem, 6vw, 4.5rem); font-weight: 800; line-height: 0.96; }
+  ol { margin-top: 1.6rem; }
+  li button { display: grid; grid-template-columns: 1.6rem 1fr; gap: 0 0.9rem; width: 100%; padding: 1rem 0; border-top: 1px solid #2b3d63; font-weight: 600; font-size: 1.05rem; color: rgb(255 255 255 / 0.66); transition: color 0.3s; }
+  li button:hover, li [aria-pressed="true"] { color: #fff; }
+  /* Each step is a window in the same house */
+  li svg { width: 1.35rem; height: 1.6rem; align-self: start; path:first-child { fill: #16264a; transition: fill 0.4s; } path:last-child { stroke: var(--night); stroke-width: 1.6; } }
+  li[data-lit="true"] svg path:first-child { fill: var(--bulb); }
+  .more { grid-column: 2; display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.35s var(--out); font-weight: 400; font-size: 1rem; }
+  .more span { overflow: hidden; }
+  [aria-pressed="true"] .more { grid-template-rows: 1fr; }
+}
+@media (min-width: 56rem) {
+  .follow { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: end; }
+  .follow .road { align-self: end; }
+  .follow .words { order: 2; padding: 5rem var(--edge) 4rem 3rem; align-self: center; }
+}
+
+.pair { display: grid; }
+.directions { background: var(--crystal); }
+.directions svg { width: 100%; font: 600 16px var(--text); }
+.directions .route { stroke-dasharray: 1; }
+.pair .words { padding: 1.6rem var(--edge) 2.6rem; max-width: 40rem; h2 { font-size: clamp(1.8rem, 3.6vw, 2.9rem); font-weight: 800; } p { margin-top: 0.8rem; font-size: 1.075rem; } }
+
+/* You check who it is before you open. Press the gate. */
+.visitor { background: var(--cobalt); color: #fff; }
+.the-gate {
+  position: relative; display: block; width: 100%; aspect-ratio: 520 / 300; overflow: hidden; background: #f5f5f5;
+  img { position: absolute; left: 50%; top: 4%; width: 47%; transform: translate(-50%, 1rem); transition: transform 0.6s var(--out); }
+  .leaf { position: absolute; bottom: 0; width: 50%; height: 76%; background: repeating-linear-gradient(90deg, #0d1e3f 0 1.5rem, #1a2e57 1.5rem 1.7rem); border-top: 0.5rem solid #2a3f70; transition: transform 0.8s cubic-bezier(0.6, 0, 0.2, 1); }
+  .leaf:nth-of-type(1) { left: 0; border-right: 2px solid var(--night); } .leaf:nth-of-type(2) { right: 0; border-left: 2px solid var(--night); }
+  .leaf:nth-of-type(2)::after { content: ""; position: absolute; left: 0.8rem; top: 34%; width: 0.6rem; height: 2.4rem; background: var(--orange); }
+  .leaf em { position: absolute; top: 40%; font: 800 clamp(1.1rem, 2.7vw, 2.1rem)/1 var(--display); color: #f0623a; white-space: nowrap; }
+  .leaf:nth-of-type(1) em { right: 1rem; } .leaf:nth-of-type(2) em { left: 2.3rem; }
+  &:hover:not([aria-expanded="true"]) img { transform: translate(-50%, 0); }
+  &[aria-expanded="true"] { img { transform: translate(-50%, 0); } .leaf:nth-of-type(1) { transform: translateX(-90%); } .leaf:nth-of-type(2) { transform: translateX(90%); } }
+}
+@media (min-width: 56rem) {
+  .pair { grid-template-columns: 1fr 1fr; }
+  .pair .words { padding-block: 2rem 3.6rem; }
+  .pair .directions .words { padding-right: 3rem; }
+  .pair .visitor .words { padding-left: 3rem; }
+}
+
+/* A real photograph, so the words go in its sky */
+.estate {
+  display: block; background: #b6d8e0;
+  .words { padding: 3rem var(--edge) 0; position: relative; z-index: 1; }
+  h2 { font-size: clamp(2.2rem, 6vw, 4.6rem); font-weight: 800; line-height: 0.98; max-width: 12ch; }
+  p { display: inline-flex; gap: 0.6rem; align-items: center; margin-top: 1rem; font-weight: 600; font-size: 1.1rem; }
+  img { width: 100%; min-height: 17rem; object-fit: cover; object-position: 40% 100%; mask-image: linear-gradient(transparent, #000 22%); }
+  .icon { transition: transform 0.25s var(--out); } &:hover .icon { transform: translateX(5px); }
+}
+@media (min-width: 56rem) { .estate { h2 { max-width: none; } img { margin-top: -5.5rem; } } }
+
+.site {
+  display: grid; overflow: hidden; background: #ff7e01;
+  .words { padding: 3rem var(--edge) 0; }
+  h2 { font-size: clamp(2.2rem, 6vw, 4.6rem); font-weight: 800; line-height: 0.98; }
+  p { display: inline-flex; gap: 0.6rem; align-items: center; margin-top: 1rem; font-weight: 600; font-size: 1.1rem; }
+  img { width: 100%; mask-image: linear-gradient(#000 88%, transparent); transform-origin: 40% 0; transition: transform 1.2s var(--out); }
+  .icon { transition: transform 0.25s var(--out); } &:hover .icon { transform: translateX(5px); } &:hover img { transform: rotate(1.6deg); }
+}
+@media (min-width: 56rem) {
+  .site { grid-template-columns: 1fr 1fr; align-items: center; .words { padding-block: 0; } img { height: 34rem; object-fit: cover; object-position: 50% 0; mask-image: linear-gradient(90deg, transparent, #000 14%); } }
+}
+
+.last {
+  overflow: hidden; background: #002d94; color: #fff;
+  .words { padding: 4rem var(--edge) 1rem; }
+  h2 { font-size: clamp(2.6rem, 8.2vw, 7rem); font-weight: 800; line-height: 0.92; letter-spacing: -0.04em; }
+  .button { margin-top: 2rem; }
+  .lorry { background: linear-gradient(#002d94, #003ca4); }
+  img { width: min(100%, 60rem); margin-left: auto; margin-right: max(0px, calc(var(--edge) - 4rem)); }
+}
+footer {
+  display: grid; gap: 1.5rem; padding: 2.5rem var(--edge); background: var(--navy); color: #fff;
+  p { max-width: 24rem; }
+  @media (min-width: 48rem) { grid-template-columns: auto 1fr auto; gap: 4rem; align-items: center; }
+}
+
+/* Two things are tied to the scroll, where the browser can */
+@supports (animation-timeline: view()) {
+  .directions .route { animation: draw linear both; animation-timeline: view(); animation-range: entry 70% cover 48%; }
+  .last img { animation: drive-by linear both; animation-timeline: view(); animation-range: cover 0% cover 38%; }
+}
+@keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes drive-by { from { transform: translateX(-45%); } }

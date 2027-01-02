@@ -32,8 +32,10 @@ class Settings(BaseSettings):
     BCRYPT_ROUNDS: int = 12
 
     FRONTEND_ORIGIN: str = "http://localhost:5173"
-    # Folder with the built web app. When set, this process serves it too.
+    # Folder with the web app. When set, this process serves it too.
     WEB_DIR: str = ""
+    # Migrate, and add the demo accounts, while starting. Off when something else does that first.
+    PREPARE_DATABASE: bool = False
     # How many proxies of the host stand in front of this process, usually 1. Login limits then
     # read the visitor's address from what the outermost one added, which visitors cannot fake.
     PROXY_HOPS: int = 0

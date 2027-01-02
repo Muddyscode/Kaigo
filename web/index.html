@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Kaigo Energy</title>
+    <meta name="description" content="Petrol, diesel and cooking gas, brought to your gate while you watch it come">
+    <meta name="theme-color" content="#070f24">
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+    <link rel="preload" href="/fonts/syne.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/fonts/onest.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" href="/css/base.css">
+    <link rel="stylesheet" href="/css/street.css">
+    <link rel="stylesheet" href="/css/home.css">
+    <link rel="modulepreload" href="/js/drawings.js">
+    <link rel="modulepreload" href="/js/html.js">
+    <script type="module" src="/js/home.js"></script>
+  </head>
+  <body>
+    <div class="hero on-dark" id="hero" data-on="false">
+      <header class="top">
+        <span data-draw="logo"></span>
+        <a class="link" id="account" href="/login">Sign in</a>
+      </header>
+
+      <section class="say">
+        <h1 class="hide">Kaigo, never run out of power again</h1>
+        <p class="headline" aria-hidden="true">
+          <span class="lost">They've<br>taken light<br>again</span>
+          <span class="back">Up <b>Kaigo!</b><br>We have<br>light</span>
+        </p>
+        <p class="sub">Petrol, diesel and cooking gas, brought to your gate while you watch it come</p>
+        <div class="switch">
+          <button class="changeover" id="changeover" type="button" role="switch" aria-checked="false" aria-label="Change over from NEPA to Kaigo" data-draw="changeover"></button>
+          <p class="small" aria-hidden="true"><span class="lost">Flip the changeover</span><span class="back">Everybody's fan is turning</span></p>
+        </div>
+      </section>
+
+      <!-- Works as a plain form too: it opens the order page with the fuel and the quantity filled in -->
+      <form class="pump" id="pump" action="/order">
+        <svg class="hose" viewBox="0 0 88 300" aria-hidden="true">
+          <path d="M88 24C30 24 14 70 22 150s-10 130 20 130 22-60 16-96" fill="none" stroke="#050b18" stroke-width="9"/>
+          <path d="M44 190l-6-58 12-4 22-4 4 14-14 3 8 46z" fill="#ff6a00"/><path d="M38 132L8 116l3-7 32 15z" fill="#8f9dbd"/>
+        </svg>
+        <div class="meter on-dark" role="status">
+          <small>This sale</small><small id="volume-label">Litres</small>
+          <span class="figures sale" id="sale"></span><span class="figures volume" id="volume"></span>
+        </div>
+        <h2 id="what">What has finished?</h2>
+        <fieldset class="fuels" aria-labelledby="what">
+          <label><input type="radio" name="fuel" value="PETROL_PMS" checked><span class="can"><img src="/img/can-orange.webp" alt="" width="560" height="784"></span><b>Petrol</b><small id="price-PETROL_PMS">&nbsp;</small></label>
+          <label><input type="radio" name="fuel" value="DIESEL_AGO"><span class="can"><img src="/img/can-green.webp" alt="" width="560" height="784"></span><b>Diesel</b><small id="price-DIESEL_AGO">&nbsp;</small></label>
+          <label><input type="radio" name="fuel" value="GAS_LPG"><span data-draw="cylinder"></span><b>Cooking gas</b><small id="price-GAS_LPG">&nbsp;</small></label>
+        </fieldset>
+        <div class="keys" id="quantities" role="group" aria-label="How much">
+          <label><input type="radio" name="quantity" value="10">10 L</label>
+          <label><input type="radio" name="quantity" value="25" checked>25 L</label>
+          <label><input type="radio" name="quantity" value="50">50 L</label>
+          <label><input type="radio" name="quantity" value="100">100 L</label>
+        </div>
+        <p class="runs"><b class="strong" id="lasts"></b><span class="small quiet" id="gen"></span></p>
+        <button class="button go wide">Order now <span data-draw="arrow"></span></button>
+      </form>
+
+      <div class="night-street" data-draw="street"></div>
+    </div>
+
+    <main>
+      <section class="try" id="try">
+        <div>
+          <h2>Look around with one press</h2>
+          <p class="quiet small" id="try-note">A demo, so no real fuel or money moves, and you can change sides at any time</p>
+        </div>
+        <nav class="people" aria-label="Demo accounts">
+          <a href="/enter?as=customer"><span><b>Customer</b><small>Order, pay and follow it</small></span><span data-draw="arrow"></span></a>
+          <a href="/enter?as=admin"><span><b>Admin</b><small>Send drivers, fill the tanks</small></span><span data-draw="arrow"></span></a>
+          <a href="/enter?as=driver"><span><b>Driver</b><small>Take a job to the gate</small></span><span data-draw="arrow"></span></a>
+        </nav>
+      </section>
+
+      <section class="follow on-dark" id="follow">
+        <div class="words">
+          <h2>You'll see it coming</h2>
+          <ol id="steps">
+            <li data-status="PAID"><button type="button"><span data-draw="pane"></span>Pay, and your fuel is set aside<span class="more"><span>Nobody else can buy it, and if we can't bring it your money comes back</span></span></button></li>
+            <li data-status="ACCEPTED"><button type="button"><span data-draw="pane"></span>A driver takes it<span class="more"><span>You get the name, and the shirt to look for</span></span></button></li>
+            <li data-status="IN_PROGRESS"><button type="button"><span data-draw="pane"></span>The light follows it home<span class="more"><span>The street comes on as the tanker gets closer, with the real map underneath</span></span></button></li>
+            <li data-status="DELIVERED"><button type="button"><span data-draw="pane"></span>Up Kaigo!<span class="more"><span>The whole house knows before you do</span></span></button></li>
+          </ol>
+        </div>
+        <div class="road" data-draw="trip"></div>
+      </section>
+
+      <div class="pair">
+        <section class="directions">
+          <svg viewBox="0 0 520 300" aria-hidden="true">
+            <path d="M0 236h520M150 0v300M392 0v236" stroke="#fff" stroke-width="44"/>
+            <path d="M0 236h520M150 0v300M392 0v236" stroke="#d5d9e3" stroke-width="2" stroke-dasharray="12 14"/>
+            <path class="route" pathLength="1" d="M150 300V236H392V98" fill="none" stroke="#0047ab" stroke-width="10"/>
+            <g fill="#0d1e3f">
+              <path d="M196 180h46M201 180v26M237 180v26" stroke="#56617a" stroke-width="4"/><path d="M202 156h34v24h-34z" fill="#56617a"/><path d="M209 160v16M216 160v16M223 160v16M230 160v16" stroke="#f4f4f6" stroke-width="2"/>
+              <text x="254" y="168">After the</text><text x="254" y="188">transformer</text>
+              <path d="M424 142l6-14h68l6 14z" fill="#ff6a00"/><path d="M428 142h72v36h-72z" fill="#56617a"/><path d="M436 150h36v18h-36z" fill="#ffc85a"/>
+              <text x="464" y="200" text-anchor="middle">Mama Bisi</text>
+              <path d="M290 40h74v58h-74z" fill="#0047ab"/><path d="M327 40v58M290 59h74M290 78h74" stroke="#f4f4f6" stroke-width="2.5" opacity=".7"/>
+              <text x="278" y="66" text-anchor="end">The blue</text><text x="278" y="86" text-anchor="end">gate</text>
+            </g>
+            <path d="M374 68h36v36h-36z" fill="#39ff14"/><path d="M383 87l6 6 12-14" fill="none" stroke="#0d1e3f" stroke-width="4"/>
+          </svg>
+          <div class="words">
+            <h2>Describe it the way you'd tell a friend</h2>
+            <p class="quiet">After the transformer, opposite Mama Bisi, the blue gate</p>
+          </div>
+        </section>
+        <section class="visitor on-dark">
+          <button class="the-gate" id="gate" type="button" aria-expanded="false" aria-label="Open the gate">
+            <img src="/img/polo-front.webp" alt="The navy Kaigo shirt with a neon collar" width="800" height="931" loading="lazy">
+            <span class="leaf"><em>Who is</em></span><span class="leaf"><em>that?</em></span>
+          </button>
+          <div class="words">
+            <h2>Check the shirt before you open the gate</h2>
+            <p>Every driver wears it, so no shirt, no gate</p>
+          </div>
+        </section>
+      </div>
+
+      <a class="estate" href="/order?fuel=DIESEL_AGO&amp;quantity=1000">
+        <div class="words">
+          <h2>One gen for the whole estate?</h2>
+          <p>Send a tanker, up to 50,000 L <span data-draw="arrow"></span></p>
+        </div>
+        <img src="/img/tanker.webp" alt="A Kaigo tanker at the roadside" width="1800" height="720" loading="lazy">
+      </a>
+
+      <a class="site" href="/order?fuel=DIESEL_AGO&amp;quantity=5000">
+        <div class="words">
+          <h2>Running a site?</h2>
+          <p>Diesel before the men arrive <span data-draw="arrow"></span></p>
+        </div>
+        <img src="/img/container.webp" alt="A Kaigo container hanging from a crane" width="1000" height="1000" loading="lazy">
+      </a>
+
+      <section class="last on-dark">
+        <div class="words">
+          <h2>Never run out<br>of power again</h2>
+          <a class="button go" href="/order">Start an order <span data-draw="arrow"></span></a>
+        </div>
+        <div class="lorry"><img src="/img/truck-cobalt.webp" alt="A Kaigo truck in cobalt and orange" width="1200" height="468" loading="lazy"></div>
+      </section>
+    </main>
+
+    <footer class="on-dark">
+      <span data-draw="logo"></span>
+      <p class="small quiet">A portfolio project, not a running business</p>
+      <a class="link small" href="https://github.com/Muddyscode/Kaigo">Read the code</a>
+    </footer>
+  </body>
+</html>

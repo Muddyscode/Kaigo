@@ -1,0 +1,87 @@
+/* The street. Everything that lights up hangs on data-on, and --d says how late. */
+
+.scene { --off: #0e1b38; width: 100%; font-family: var(--text); }
+.scene text { user-select: none; }
+.scene .brand-text { font-family: "Syne", sans-serif; font-weight: 800; }
+.scene .win { fill: var(--off); transition: fill 0.25s var(--d, 0ms); }
+.scene .bars { stroke: #0a1530; stroke-width: 1.6; fill: none; opacity: 0.6; }
+.scene .inside { stroke: #7a4b00; stroke-width: 2; fill: none; opacity: 0; transition: opacity 0.3s var(--d, 0ms); }
+.scene .cloth { fill: #7a4b00; opacity: 0; transition: opacity 0.3s var(--d, 0ms); }
+.scene .lamp { fill: #42527a; transition: fill 0.3s var(--d, 0ms); }
+.scene .glow { opacity: 0; transition: opacity 1.4s 0.3s; }
+.scene .beam { fill: #ffe3a1; opacity: 0; transition: opacity 0.4s; }
+.scene .paint { fill: #f0623a; }
+.scene .sign { fill: #14244a; transition: fill 0.25s 0.62s; }
+.scene .sign-text { fill: #5d70a0; transition: fill 0.25s 0.62s; }
+
+[data-on="true"] .win { fill: var(--bulb); animation: catch 0.55s var(--d, 0ms) linear backwards; }
+[data-on="true"] .win.tv { fill: #9fd0ff; }
+[data-on="true"] .inside { opacity: 0.6; }
+[data-on="true"] .cloth { opacity: 0.42; }
+[data-on="true"] .lamp, [data-moving="true"] .lamp { fill: #fff3cf; }
+[data-on="true"] .glow { opacity: 1; }
+[data-on="true"] .beam, [data-moving="true"] .beam { opacity: 0.22; }
+[data-on="true"] .sign { fill: var(--neon); }
+[data-on="true"] .sign-text { fill: var(--navy); }
+[data-on="true"] .gen { animation: shake 0.14s linear infinite alternate; }
+
+.drive-in { transform: translateX(-980px); }
+[data-on="true"] .drive-in { transform: none; transition: transform 2.6s 0.5s cubic-bezier(0.15, 0.7, 0.2, 1); }
+[data-on="true"] .drive-in .wheel { animation: spin 0.5s 0.5s linear 5; }
+
+/* One order on the road */
+.truck-spot { transform: translateX(var(--spot)); transition: transform 2.4s cubic-bezier(0.3, 0.1, 0.2, 1); }
+.truck-spot [data-moving="true"] { animation: shake 0.18s linear infinite alternate; }
+.truck-spot [data-moving="true"] .wheel { animation: spin 0.7s linear infinite; }
+.station .canopy { fill: #ffe3a1; opacity: 0; transition: opacity 0.6s; }
+[data-open="true"] .station .canopy { opacity: 0.16; }
+.streetlight .cone { fill: #ffe3a1; opacity: 0; transition: opacity 0.3s var(--d); }
+.trip:is([data-passed="1"], [data-passed="2"], [data-passed="3"], [data-passed="4"]) .streetlight:nth-of-type(1 of .streetlight),
+.trip:is([data-passed="2"], [data-passed="3"], [data-passed="4"]) .streetlight:nth-of-type(2 of .streetlight),
+.trip:is([data-passed="3"], [data-passed="4"]) .streetlight:nth-of-type(3 of .streetlight) { .cone { opacity: 0.2; } .lamp { fill: #fff3cf; } }
+.gate { transform-box: fill-box; transform-origin: 100% 50%; transition: transform 1s 1.6s ease-in-out; }
+[data-on="true"] .gate { transform: scaleX(0.12); }
+
+/* The changeover */
+.changeover {
+  display: block; border-radius: 4px; transition: transform 0.1s; -webkit-tap-highlight-color: transparent;
+  &:active { transform: scale(0.98); }
+  svg { width: 100%; }
+  text { text-anchor: middle; font: 700 13px var(--text); letter-spacing: 1px; transition: fill 0.3s; }
+  .nepa-lamp { fill: #ff4b3e; } .kaigo-lamp { fill: #1d4a22; }
+  .nepa-name { fill: #fff; } .kaigo-name { fill: #7d90bd; }
+  .lever { transform-origin: 104px 70px; transform: rotate(-42deg); transition: transform 0.32s cubic-bezier(0.5, -0.4, 0.4, 1.6); }
+  &:hover .lever { transform: rotate(-34deg); }
+  &[aria-checked="true"] {
+    .nepa-lamp { fill: #4a2320; } .kaigo-lamp { fill: var(--neon); }
+    .nepa-name { fill: #7d90bd; } .kaigo-name { fill: #fff; }
+    .lever { transform: rotate(42deg); }
+  }
+}
+
+/* Pulling the rope of the gen */
+.pulling { --pull: 2.6s; }
+.pulling .rope path:first-child { transform-origin: 192px 158px; animation: rope var(--pull) ease-in-out infinite; }
+.pulling .rope path:last-child, .pulling .arm { animation: tug var(--pull) ease-in-out infinite; }
+.pulling .big-gen { animation: cough var(--pull) linear infinite; }
+.pulling[data-on="true"] { .rope, .arm { visibility: hidden; } .big-gen { animation: shake 0.1s linear infinite alternate; } }
+@keyframes rope { 0%, 30%, 78%, to { transform: none; } 44%, 52% { transform: scaleX(1.5); } }
+@keyframes tug { 0%, 30%, 78%, to { transform: none; } 44%, 52% { transform: translateX(-36px); } }
+@keyframes cough { 0%, 42%, 74%, to { transform: none; } 46%, 52%, 58%, 64%, 70% { transform: translate(2px, -2px); } 49%, 55%, 61%, 67% { transform: translate(-2px, 0); } }
+
+/* Tanks on the admin's side */
+.gauge .level { transition: transform 0.9s var(--out); }
+.gauge .slosh { animation: slosh 3.2s linear infinite; }
+
+/* A bulb never just comes on here. It catches. */
+@keyframes catch {
+  0%, 18%, 34% { fill: var(--off); }
+  12%, 28%, 44% { fill: #b98a35; }
+  52% { fill: var(--off); }
+}
+@keyframes shake { to { transform: translate(0.8px, -0.8px); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes slosh { from { transform: translateX(-60px); } }
+
+/* Nothing moves where nobody is looking */
+.resting :is(.gen, .tanker, .wheel, .slosh) { animation-play-state: paused !important; }

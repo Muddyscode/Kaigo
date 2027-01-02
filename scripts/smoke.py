@@ -35,7 +35,7 @@ def sign_in(email: str, password: str) -> tuple[str, int]:
 
 def main() -> None:
     with urlopen(f"{BASE}/", timeout=20) as page:
-        if b'<div id="root">' not in page.read():
+        if b"What has finished?" not in page.read():
             sys.exit("The web app is not being served")
 
     password = call("GET", "/api/v1/config")["demo_password"]
