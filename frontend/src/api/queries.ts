@@ -16,5 +16,11 @@ export const useLastAddress = (enabled: boolean) =>
     enabled,
   });
 
-export const useOrder = (id: string | undefined) =>
-  useQuery({ queryKey: ["order", id], queryFn: () => api<OrderDetail>(`/orders/${id}`) });
+/** `live` is whether the server is telling us about changes. Some office networks block that line,
+ *  so without it the page asks again every few seconds. */
+export const useOrder = (id: string | undefined, live = true) =>
+  useQuery({
+    queryKey: ["order", id],
+    queryFn: () => api<OrderDetail>(`/orders/${id}`),
+    refetchInterval: live ? false : 5_000,
+  });

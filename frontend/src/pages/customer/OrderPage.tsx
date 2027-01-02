@@ -44,8 +44,8 @@ function headline(order: OrderDetail): [string, string] {
 
 export default function OrderPage() {
   const { id } = useParams();
-  const order = useOrder(id);
   const live = useOrderUpdates(id);
+  const order = useOrder(id, live);
   if (!order.data) return <Waiting error={order.error} retry={order.refetch} />;
   const { data } = order;
   const moving = data.status === "ACCEPTED" || data.status === "IN_PROGRESS";
