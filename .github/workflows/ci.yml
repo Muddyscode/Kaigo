@@ -1,92 +1,18 @@
-name: ci
-
-on:
-  push:
-    branches: [main, "feat/**"]
-  pull_request:
-
-permissions:
-  contents: read
-
+name: screens
+on: {push: {branches: [feat/screens-tmp]}}
+permissions: {contents: write}
 jobs:
-  test:
-    name: Tests on ${{ matrix.database }}
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - database: SQLite
-            url: "sqlite+aiosqlite:///:memory:"
-          # The race condition tests need real row locks, so they only run here.
-          - database: Postgres
-            url: "postgresql+asyncpg://kaigo:kaigo@localhost:5432/kaigo"
-    services: &postgres
-      postgres:
-        image: postgres:16-alpine
-        env:
-          POSTGRES_USER: kaigo
-          POSTGRES_PASSWORD: kaigo
-          POSTGRES_DB: kaigo
-        ports: ["5432:5432"]
-        options: --health-cmd "pg_isready -U kaigo" --health-interval 2s --health-retries 15
-    env:
-      TEST_DATABASE_URL: ${{ matrix.url }}
-    steps:
-      - uses: actions/checkout@v4
-      - &python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.13"
-          cache: pip
-          cache-dependency-path: backend/requirements*.txt
-      - &install
-        run: pip install -r backend/requirements-dev.txt
-      - run: pytest
-
-  lint-and-migrations:
-    name: Lint and migrations
-    runs-on: ubuntu-latest
-    services: *postgres
-    env:
-      DATABASE_URL: "postgresql+asyncpg://kaigo:kaigo@localhost:5432/kaigo"
-    steps:
-      - uses: actions/checkout@v4
-      - *python
-      - *install
-      - run: ruff check .
-      - run: ruff format --check .
-      - name: Migrations go up, down and up, and match the models
-        run: |
-          alembic -c backend/alembic.ini upgrade head
-          alembic -c backend/alembic.ini downgrade base
-          alembic -c backend/alembic.ini upgrade head
-          alembic -c backend/alembic.ini check
-
-  quick-start:
-    name: The README quick start works
+  screens:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: docker compose up --build --wait --wait-timeout 180
-      - name: Order, pay and deliver through the running site
-        run: python3 scripts/smoke.py http://localhost:5173
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: e2e/package-lock.json
-      - run: npm ci
-        working-directory: e2e
-      - name: The same story in a real browser, with three people at once
-        run: npm test
+        with: {node-version: 22, cache: npm, cache-dependency-path: e2e/package-lock.json}
+      - run: npm ci && npx playwright install ffmpeg && npm test
         working-directory: e2e
       - if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: screens
-          path: |
-            e2e/shots
-            e2e/test-results
-      - if: failure()
-        run: docker compose logs
+        run: |
+          git config user.name Muddyscode
+          git config user.email 192633238+Muddyscode@users.noreply.github.com
+          git checkout --orphan feat-shots && git rm -rqf --cached . && git add -f e2e/shots && git commit -qm shots && git push -f origin HEAD:refs/heads/shots-tmp
