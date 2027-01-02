@@ -49,8 +49,6 @@
   --out: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
-@view-transition { navigation: auto; }
-
 *, ::before, ::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { background: #fff; color: var(--navy); font: 400 1rem/1.5 var(--text); -webkit-text-size-adjust: 100%; }
 body { min-height: 100dvh; overflow-x: clip; }
